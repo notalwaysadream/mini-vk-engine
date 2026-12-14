@@ -1,0 +1,6 @@
+.cache/
+.zed/
+build/
+compile_commands.json
+*.spv
+**/.DS_Store
