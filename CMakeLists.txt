@@ -14,15 +14,13 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
     src/InitVE.cpp
     external/stb/stb_image.cpp
-
-    src/InitVE.hpp
-    external/stb/stb_image.h
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${Vulkan_INCLUDE_DIRS}
     /opt/homebrew/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
     ${CMAKE_CURRENT_SOURCE_DIR}/external
 )
 
@@ -39,7 +37,6 @@ if(APPLE)
     #     MACOSX_BUNDLE TRUE
     #     MACOSX_BUNDLE_BUNDLE_NAME "VulkanApp"
     #     MACOSX_BUNDLE_GUI_IDENTIFIER "com.vsv.vk"
-    #     # This ensures the binary is named 'VK' inside the bundle
     #     OUTPUT_NAME "VK"
     # )
 

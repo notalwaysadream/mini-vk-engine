@@ -1,4 +1,5 @@
 #include <InitVE.hpp>
+#include "Common.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <glm/fwd.hpp>
@@ -192,7 +193,7 @@ VkExtent2D chooseSwapExtent(GLFWwindow* window, const VkSurfaceCapabilitiesKHR& 
 std::vector<char> readFile(const std::string& filename){
     std::ifstream file(filename, std::ios::ate | std::ios::binary);
     if(!file.is_open()){
-        std::cout << "failed to open file" << std::endl;
+        fatal("failed to open file");
     }
     size_t fileSize = (size_t) file.tellg();
     std::vector<char> buffer(fileSize);
@@ -211,16 +212,13 @@ VkShaderModule createShaderModule(VulkanContext& ctx, const std::vector<char>& c
     createInfo.codeSize = code.size();
     createInfo.pCode = reinterpret_cast<const uint32_t*>(code.data());
 
-    if(vkCreateShaderModule(ctx.device, &createInfo, nullptr, &ctx.shaderModule) != VK_SUCCESS){
-        std::cout << "failed to create shader module" << std::endl;
-    }
-
+    VK_CHECK(vkCreateShaderModule(ctx.device, &createInfo, nullptr, &ctx.shaderModule));
     return ctx.shaderModule;
 }
 
 void createInstance(VulkanContext& ctx){
     if(enableValidationLayers && !checkValidationLayerSupport()){
-        std::cout << "validation layers requested but not available" << std::endl;
+        fatal("validation layers requested but not available");
     }
 
     VkApplicationInfo appInfo{};
@@ -259,15 +257,12 @@ void createInstance(VulkanContext& ctx){
         std::cout << '\t' << extension.extensionName << '\n';
     }
 
-    VkResult result = vkCreateInstance(&createInfo, nullptr, &ctx.instance);
-    if(result != VK_SUCCESS){
-        std::cout << "failed to create instance" << std::endl;
-    }
+    VK_CHECK(vkCreateInstance(&createInfo, nullptr, &ctx.instance));
 }
 
 void createSurface(VulkanContext& ctx){
     if(glfwCreateWindowSurface(ctx.instance, ctx.window, nullptr, &ctx.surface) != VK_SUCCESS){
-        std::cout << "failed to create window surface" << std::endl;
+        fatal("failed to create a window surface");
     }
 }
 
@@ -278,7 +273,7 @@ void pickPhysicalDevice(VulkanContext& ctx){
     uint32_t deviceCount = 0;
     vkEnumeratePhysicalDevices(ctx.instance, &deviceCount, nullptr);
     if(deviceCount == 0){
-        std::cout << "failed to get gpu with vulkan support" << std::endl;
+        fatal("failed to get gpu with vulkan support");
     }
     std::vector<VkPhysicalDevice> devices(deviceCount);
     vkEnumeratePhysicalDevices(ctx.instance, &deviceCount, devices.data());
@@ -292,7 +287,7 @@ void pickPhysicalDevice(VulkanContext& ctx){
         }
     }
     if(ctx.physicalDevice == VK_NULL_HANDLE){
-        std::cout << "no device suitable" << std::endl;
+        fatal("no device suitable");
     }
 }
 
@@ -331,9 +326,7 @@ void createLogicalDevice(VulkanContext& ctx){
         createInfo.ppEnabledLayerNames = nullptr;
     }
 
-    if(vkCreateDevice(ctx.physicalDevice, &createInfo, nullptr, &ctx.device) != VK_SUCCESS){
-        std::cout << "failed to create logical device" << std::endl;
-    }
+    VK_CHECK(vkCreateDevice(ctx.physicalDevice, &createInfo, nullptr, &ctx.device));
 
     vkGetDeviceQueue(ctx.device, indices.graphicsFamily.value(), 0, &ctx.graphicsQueue);
     vkGetDeviceQueue(ctx.device, indices.presentFamily.value(), 0, &ctx.presentQueue);
@@ -379,9 +372,7 @@ void createSwapChain(VulkanContext& ctx){
     createInfo.clipped = VK_TRUE;
     createInfo.oldSwapchain = VK_NULL_HANDLE;
 
-    if(vkCreateSwapchainKHR(ctx.device, &createInfo, nullptr, &ctx.swapChain) != VK_SUCCESS){
-        std::cout << "failed to create swap chain" << std::endl;
-    }
+    VK_CHECK(vkCreateSwapchainKHR(ctx.device, &createInfo, nullptr, &ctx.swapChain));
 
     vkGetSwapchainImagesKHR(ctx.device, ctx.swapChain, &imageCount, nullptr);
     ctx.swapChainImages.resize(imageCount);
@@ -436,9 +427,7 @@ void createRenderPass(VulkanContext& ctx){
     renderPassInfo.dependencyCount = 1;
     renderPassInfo.pDependencies = &dependecy;
 
-    if(vkCreateRenderPass(ctx.device, &renderPassInfo, nullptr, &ctx.renderPass) != VK_SUCCESS){
-        std::cout << "failed to create render pass" << std::endl;
-    }
+    VK_CHECK(vkCreateRenderPass(ctx.device, &renderPassInfo, nullptr, &ctx.renderPass));
 }
 
 void createDescriptorSetLayout(VulkanContext& ctx){
@@ -463,9 +452,7 @@ void createDescriptorSetLayout(VulkanContext& ctx){
     layoutInfo.bindingCount = static_cast<uint32_t>(bindings.size());
     layoutInfo.pBindings = bindings.data();
 
-    if(vkCreateDescriptorSetLayout(ctx.device, &layoutInfo, nullptr, &ctx.descriptorSetLayout) != VK_SUCCESS){
-        std::cout << "failed to create descriptor set layout" << std::endl;
-    }
+    VK_CHECK(vkCreateDescriptorSetLayout(ctx.device, &layoutInfo, nullptr, &ctx.descriptorSetLayout));
 }
 
 void createGraphicisPipeline(VulkanContext& ctx){
@@ -580,9 +567,7 @@ void createGraphicisPipeline(VulkanContext& ctx){
     pipelineLayoutInfo.pushConstantRangeCount = 0;
     pipelineLayoutInfo.pPushConstantRanges = nullptr;
 
-    if(vkCreatePipelineLayout(ctx.device, &pipelineLayoutInfo, nullptr, &ctx.pipelineLayout) != VK_SUCCESS){
-        std::cout << "failed to create pipeline layout" << std::endl;
-    }
+    VK_CHECK(vkCreatePipelineLayout(ctx.device, &pipelineLayoutInfo, nullptr, &ctx.pipelineLayout));
 
     VkGraphicsPipelineCreateInfo pipelineInfo{};
     pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -602,9 +587,7 @@ void createGraphicisPipeline(VulkanContext& ctx){
     pipelineInfo.basePipelineHandle = VK_NULL_HANDLE;
     pipelineInfo.basePipelineIndex = -1;
 
-    if(vkCreateGraphicsPipelines(ctx.device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &ctx.graphicsPipeline) != VK_SUCCESS){
-        std::cout << "failed to create graphcis pipeline" << std::endl;
-    }
+    VK_CHECK(vkCreateGraphicsPipelines(ctx.device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &ctx.graphicsPipeline));
 
     vkDestroyShaderModule(ctx.device, vertShaderModule, nullptr);
     vkDestroyShaderModule(ctx.device, fragShaderModule, nullptr);
@@ -619,7 +602,7 @@ uint32_t findMemoryType(uint32_t typeFiler, VkMemoryPropertyFlags properties, Vk
             return i;
         }
     }
-    std::cout << "failed to find suitable memory type" << std::endl;
+    fatal("failed to find suitable memory type");
     return UINT32_MAX;
 }
 
@@ -639,9 +622,7 @@ void createFramebuffers(VulkanContext& ctx){
         framebufferInfo.height = ctx.swapChainExtent.height;
         framebufferInfo.layers = 1;
 
-        if(vkCreateFramebuffer(ctx.device, &framebufferInfo, nullptr, &ctx.swapChainFrameBuffers[i]) != VK_SUCCESS){
-            std::cout << "failed to create frame buffer" << std::endl;
-        }
+        VK_CHECK(vkCreateFramebuffer(ctx.device, &framebufferInfo, nullptr, &ctx.swapChainFrameBuffers[i]));
     }
 }
 
@@ -657,7 +638,7 @@ void copyBuffer(VulkanContext& ctx, VkBuffer srcBuffer, VkBuffer dstBuffer, VkDe
 
 void createVertexBuffer(VulkanContext& ctx){
     if(ctx.vertices.empty()){
-        std::cout << "vertices vector is empty" << std::endl;
+        fatal("vertices vector is empty");
     }
 
     VkDeviceSize bufferSize = sizeof(ctx.vertices[0]) * ctx.vertices.size();
@@ -682,7 +663,7 @@ void createVertexBuffer(VulkanContext& ctx){
 
 void createIndexBuffer(VulkanContext& ctx){
     if(ctx.indices.empty()){
-        std::cout << "indices vector is empty" << std::endl;
+        fatal("indices vector is empty");
     }
 
     VkDeviceSize bufferSize = sizeof(ctx.indices[0]) * ctx.indices.size();
@@ -732,10 +713,7 @@ void createDescriptorPool(VulkanContext& ctx){
     poolInfo.pPoolSizes = poolSizes.data();
     poolInfo.maxSets = static_cast<uint32_t>(MAX_FRAMES_IN_FLIGHT);
 
-    if(vkCreateDescriptorPool(ctx.device, &poolInfo, nullptr,
-                              &ctx.descriptorPool) != VK_SUCCESS){
-        std::cout << "failed to create descriptor pool" << std::endl;
-    }
+    VK_CHECK(vkCreateDescriptorPool(ctx.device, &poolInfo, nullptr, &ctx.descriptorPool));
 }
 
 void createDescriptorSets(VulkanContext& ctx){
@@ -748,9 +726,7 @@ void createDescriptorSets(VulkanContext& ctx){
     allocInfo.pSetLayouts = layouts.data();
 
     ctx.descriptorSets.resize(MAX_FRAMES_IN_FLIGHT);
-    if(vkAllocateDescriptorSets(ctx.device, &allocInfo, ctx.descriptorSets.data()) != VK_SUCCESS){
-        std::cout << "failed to allocate descriptor sets" << std::endl;
-    }
+    VK_CHECK(vkAllocateDescriptorSets(ctx.device, &allocInfo, ctx.descriptorSets.data()));
 
     for(size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++){
         VkDescriptorBufferInfo bufferInfo{};
@@ -793,9 +769,7 @@ void createBuffer(VulkanContext& ctx, VkDeviceSize size, VkBufferUsageFlags usag
     bufferInfo.usage = usage;
     bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-    if(vkCreateBuffer(ctx.device, &bufferInfo, nullptr, &buffer) != VK_SUCCESS){
-        std::cout << "failed to create vertex buffer" << std::endl;
-    }
+    VK_CHECK(vkCreateBuffer(ctx.device, &bufferInfo, nullptr, &buffer));
 
     VkMemoryRequirements memRequirements;
     vkGetBufferMemoryRequirements(ctx.device, buffer, &memRequirements);
@@ -805,9 +779,7 @@ void createBuffer(VulkanContext& ctx, VkDeviceSize size, VkBufferUsageFlags usag
     allocInfo.allocationSize = memRequirements.size;
     allocInfo.memoryTypeIndex = findMemoryType(memRequirements.memoryTypeBits, properties, ctx.physicalDevice);
 
-    if(vkAllocateMemory(ctx.device, &allocInfo, nullptr, &bufferMemory) != VK_SUCCESS){
-        std::cout << "failed to allocate vertex buffer memory" << std::endl;
-    }
+    VK_CHECK(vkAllocateMemory(ctx.device, &allocInfo, nullptr, &bufferMemory));
 
     vkBindBufferMemory(ctx.device, buffer, bufferMemory, 0);
 }
@@ -830,9 +802,7 @@ void createImage(VulkanContext& ctx, uint32_t width, uint32_t height, VkFormat f
     imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
     imageInfo.flags = 0;
 
-    if(vkCreateImage(ctx.device, &imageInfo, nullptr, &image) != VK_SUCCESS){
-        std::cout << "failed to create image" << std::endl;
-    }
+    VK_CHECK(vkCreateImage(ctx.device, &imageInfo, nullptr, &image));
 
     VkMemoryRequirements memRequirements;
     vkGetImageMemoryRequirements(ctx.device, image, &memRequirements);
@@ -842,9 +812,7 @@ void createImage(VulkanContext& ctx, uint32_t width, uint32_t height, VkFormat f
     allocInfo.allocationSize = memRequirements.size;
     allocInfo.memoryTypeIndex = findMemoryType(memRequirements.memoryTypeBits, properties, ctx.physicalDevice);
 
-    if(vkAllocateMemory(ctx.device, &allocInfo, nullptr, &imageMemory) != VK_SUCCESS){
-        std::cout << "failed to allocate image memory" << std::endl;
-    }
+    VK_CHECK(vkAllocateMemory(ctx.device, &allocInfo, nullptr, &imageMemory));
 
     vkBindImageMemory(ctx.device, image, imageMemory, 0);
 }
@@ -858,20 +826,18 @@ void createCommandPool(VulkanContext& ctx){
     poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
     poolInfo.queueFamilyIndex = queueFamilyIndices.graphicsFamily.value();
 
-    if(vkCreateCommandPool(ctx.device, &poolInfo, nullptr, &ctx.commandPool) != VK_SUCCESS){
-        std::cout << "failed to create command pool" << std::endl;
-    }
+    VK_CHECK(vkCreateCommandPool(ctx.device, &poolInfo, nullptr, &ctx.commandPool));
 }
 
 void createTextureImage(VulkanContext& ctx){
     int texHeight, texWdith, texChannels;
     stbi_uc* pixels = stbi_load("textures/texture.jpg", &texWdith, &texHeight, &texChannels, STBI_rgb_alpha);
-    VkDeviceSize imageSize = texWdith * texHeight * 4;
 
     if(!pixels){
-        std::cout << "failed to load texture image" << std::endl;
+        fatal("failed to load texture image");
     }
 
+    VkDeviceSize imageSize = texWdith * texHeight * 4;
     VkBuffer stagingBuffer;
     VkDeviceMemory stagingBufferMemory;
 
@@ -928,9 +894,7 @@ void createTextureSampler(VulkanContext& ctx){
     samplerInfo.minLod = 0.0f;
     samplerInfo.maxLod = 0.0f;
 
-    if(vkCreateSampler(ctx.device, &samplerInfo, nullptr, &ctx.textureSampler) != VK_SUCCESS){
-        std::cout << "failed to create texture sampler" << std::endl;
-    }
+    VK_CHECK(vkCreateSampler(ctx.device, &samplerInfo, nullptr, &ctx.textureSampler));
 }
 
 void createCommandBuffers(VulkanContext& ctx){
@@ -941,9 +905,7 @@ void createCommandBuffers(VulkanContext& ctx){
     allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     allocInfo.commandBufferCount = (uint32_t) ctx.commandBuffer.size();
 
-    if(vkAllocateCommandBuffers(ctx.device, &allocInfo, ctx.commandBuffer.data()) != VK_SUCCESS){
-        std::cout << "failed to allocate command buffers" << std::endl;
-    }
+    VK_CHECK(vkAllocateCommandBuffers(ctx.device, &allocInfo, ctx.commandBuffer.data()));
 }
 
 void recordCommandBuffer(VulkanContext& ctx, VkCommandBuffer commandBuffer, uint32_t imageIndex){
@@ -952,9 +914,7 @@ void recordCommandBuffer(VulkanContext& ctx, VkCommandBuffer commandBuffer, uint
     beginInfo.flags = 0;
     beginInfo.pInheritanceInfo = nullptr;
 
-    if(vkBeginCommandBuffer(commandBuffer, &beginInfo) != VK_SUCCESS){
-        std::cout << "failed to begin recording command buffer" << std::endl;
-    }
+    VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo));
 
     VkRenderPassBeginInfo renderPassInfo{};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
@@ -995,9 +955,7 @@ void recordCommandBuffer(VulkanContext& ctx, VkCommandBuffer commandBuffer, uint
     vkCmdDrawIndexed(commandBuffer, static_cast<uint32_t>(ctx.indices.size()), 1, 0, 0, 0);
 
     vkCmdEndRenderPass(commandBuffer);
-    if(vkEndCommandBuffer(commandBuffer) != VK_SUCCESS){
-        std::cout << "failed to record command buffer" << std::endl;
-    }
+    VK_CHECK(vkEndCommandBuffer(commandBuffer));
 }
 
 void createSyncObjects(VulkanContext& ctx){
@@ -1013,16 +971,12 @@ void createSyncObjects(VulkanContext& ctx){
     fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
     for(size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++){
-        if(vkCreateSemaphore(ctx.device, &semaphoreInfo, nullptr, &ctx.imageAvailableSemaphore[i]) != VK_SUCCESS ||
-            vkCreateFence(ctx.device, &fenceInfo, nullptr, &ctx.inFlightFence[i]) != VK_SUCCESS){
-            std::cout << "failed to create frame sync objects" << std::endl;
-        }
+        VK_CHECK(vkCreateSemaphore(ctx.device, &semaphoreInfo, nullptr, &ctx.imageAvailableSemaphore[i]));
+        VK_CHECK(vkCreateFence(ctx.device, &fenceInfo, nullptr, &ctx.inFlightFence[i]));
     }
 
     for(size_t i = 0; i < ctx.renderFinishedSemaphore.size(); i++){
-        if(vkCreateSemaphore(ctx.device, &semaphoreInfo, nullptr, &ctx.renderFinishedSemaphore[i]) != VK_SUCCESS){
-            std::cout << "failed to create render finished semaphore" << std::endl;
-        }
+        VK_CHECK(vkCreateSemaphore(ctx.device, &semaphoreInfo, nullptr, &ctx.renderFinishedSemaphore[i]));
     }
 }
 
@@ -1061,7 +1015,7 @@ void recreateSwapChain(VulkanContext& ctx){
     VkSemaphoreCreateInfo semaphoreInfo{};
     semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
     for(size_t i = 0; i < ctx.renderFinishedSemaphore.size(); i++){
-        vkCreateSemaphore(ctx.device, &semaphoreInfo, nullptr, &ctx.renderFinishedSemaphore[i]);
+        VK_CHECK(vkCreateSemaphore(ctx.device, &semaphoreInfo, nullptr, &ctx.renderFinishedSemaphore[i]));
     }
 }
 
@@ -1134,7 +1088,7 @@ void drawFrame(VulkanContext& ctx){
         recreateSwapChain(ctx);
         return;
     }else if(result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR){
-        std::cout << "failed to acquire swap chain image" << std::endl;
+        fatal("failed to acquire swap chain image");
     }
 
     updateUniformBuffer(ctx, currentFrame);
@@ -1159,9 +1113,7 @@ void drawFrame(VulkanContext& ctx){
     submitInfo.signalSemaphoreCount = 1;
     submitInfo.pSignalSemaphores = signalSemaphores;
 
-    if(vkQueueSubmit(ctx.graphicsQueue, 1, &submitInfo, ctx.inFlightFence[currentFrame]) != VK_SUCCESS){
-        std::cout << "failed to submit draw command" << std::endl;
-    }
+    VK_CHECK(vkQueueSubmit(ctx.graphicsQueue, 1, &submitInfo, ctx.inFlightFence[currentFrame]));
 
     VkPresentInfoKHR presentInfo{};
     presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
@@ -1178,8 +1130,8 @@ void drawFrame(VulkanContext& ctx){
     if(result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || framebufferResized){
         framebufferResized = false;
         recreateSwapChain(ctx);
-    }else if(result != VK_SUCCESS){
-        std::cout << "failed to present swap chain image" << std::endl;
+    } else if(result != VK_SUCCESS){
+        VK_CHECK(result);
     }
 
     currentFrame = (currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
@@ -1233,26 +1185,26 @@ VkCommandBuffer beginSingleTimeCommands(VulkanContext& ctx){
     allocInfo.commandBufferCount = 1;
 
     VkCommandBuffer commandBuffer;
-    vkAllocateCommandBuffers(ctx.device, &allocInfo, &commandBuffer);
+    VK_CHECK(vkAllocateCommandBuffers(ctx.device, &allocInfo, &commandBuffer));
 
     VkCommandBufferBeginInfo beginInfo{};
     beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
 
-    vkBeginCommandBuffer(commandBuffer, &beginInfo);
+    VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo));
 
     return commandBuffer;
 }
 
 void endSingleTimeCommands(VulkanContext& ctx, VkCommandBuffer commandBuffer){
-    vkEndCommandBuffer(commandBuffer);
+    VK_CHECK(vkEndCommandBuffer(commandBuffer));
 
     VkSubmitInfo submitInfo{};
     submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &commandBuffer;
 
-    vkQueueSubmit(ctx.graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE);
+    VK_CHECK(vkQueueSubmit(ctx.graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE));
     vkQueueWaitIdle(ctx.graphicsQueue);
 
     vkFreeCommandBuffers(ctx.device, ctx.commandPool, 1, &commandBuffer);
@@ -1290,7 +1242,7 @@ void transitionImageLayout(VulkanContext& ctx, VkImage image, VkFormat format, V
         sourceStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
         destinationStage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
     } else {
-        std::cout << "unsupported layout transition" << std::endl;
+        fatal("unsupported layout transition");
     }
 
     vkCmdPipelineBarrier(commandBuffer, sourceStage, destinationStage
@@ -1336,9 +1288,7 @@ VkImageView createImageView(VkDevice device, VkImage image, VkFormat format){
     viewInfo.subresourceRange.layerCount = 1;
 
     VkImageView imageView;
-    if(vkCreateImageView(device, &viewInfo, nullptr, &imageView) != VK_SUCCESS){
-        std::cout << "failed to create texture image view" << std::endl;
-    }
+    VK_CHECK(vkCreateImageView(device, &viewInfo, nullptr, &imageView));
 
     return imageView;
 }
