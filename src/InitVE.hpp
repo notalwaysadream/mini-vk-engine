@@ -15,6 +15,7 @@
 #include "Context.hpp"
 #include "Mesh.hpp"
 #include "Window.hpp"
+#include "Image.hpp"
 
 struct UnifromBufferObject {
     glm::mat4 model;
@@ -59,6 +60,7 @@ struct Vertex {
 struct VulkanContext {
     Window window{};
     Context core{};
+    Texture texture{};
 
     VkSwapchainKHR swapChain = VK_NULL_HANDLE;
     std::vector<VkImage> swapChainImages{};
@@ -83,11 +85,6 @@ struct VulkanContext {
     std::vector<uint16_t> indices{};
     Mesh quadMesh{};
 
-    VkImage textureImage = VK_NULL_HANDLE;
-    VkDeviceMemory textureImageMemory = VK_NULL_HANDLE;
-    VkImageView textureImageView = VK_NULL_HANDLE;
-    VkSampler textureSampler = VK_NULL_HANDLE;
-
     VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
     std::vector<VkDescriptorSet> descriptorSets{};
 
@@ -97,8 +94,3 @@ struct VulkanContext {
 void initVulkan(VulkanContext& ctx);
 void drawFrame(VulkanContext& ctx);
 void cleanUp(VulkanContext& ctx);
-void createImage(Context& core, uint32_t width, uint32_t height, VkFormat format, VkImageTiling tiling,
-                 VkImageUsageFlags usage, VkMemoryPropertyFlags properties, VkImage& image, VkDeviceMemory& imageMemory);
-void transitionImageLayout(Context& core, VkImage image, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout);
-void copyBufferToImage(Context& core, VkBuffer buffer, VkImage image, uint32_t width, uint32_t height);
-VkImageView createImageView(VkDevice device, VkImage image, VkFormat format);

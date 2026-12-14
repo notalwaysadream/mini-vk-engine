@@ -153,7 +153,6 @@ bool isDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface){
 }
 
 void pickPhysicalDevice(Context& ctx){
-    VkPhysicalDeviceProperties deviceProperties{};
     ctx.physicalDevice = VK_NULL_HANDLE;
 
     uint32_t deviceCount = 0;
@@ -167,8 +166,8 @@ void pickPhysicalDevice(Context& ctx){
     for(const auto& device : devices){
         if(isDeviceSuitable(device, ctx.surface)){
             ctx.physicalDevice = device;
-            vkGetPhysicalDeviceProperties(ctx.physicalDevice, &deviceProperties);
-            std::cout << "GPU Name: " << deviceProperties.deviceName << "\n";
+            vkGetPhysicalDeviceProperties(ctx.physicalDevice, &ctx.properties);
+            std::cout << "GPU Name: " << ctx.properties.deviceName << "\n";
             break;
         }
     }
