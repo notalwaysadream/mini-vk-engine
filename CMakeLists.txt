@@ -10,9 +10,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Vulkan REQUIRED)
 find_package(glfw3 REQUIRED)
 
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+
 add_executable(${PROJECT_NAME}
-    src/main.cpp
-    src/InitVE.cpp
+    ${SOURCES}
     external/stb/stb_image.cpp
 )
 
@@ -21,6 +22,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     /opt/homebrew/include
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/gfx
     ${CMAKE_CURRENT_SOURCE_DIR}/external
 )
 
