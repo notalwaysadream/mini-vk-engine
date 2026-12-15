@@ -17,6 +17,8 @@
 #include "Window.hpp"
 #include "Image.hpp"
 #include "Swapchain.hpp"
+#include "Shader.hpp"
+#include "Pipeline.hpp"
 
 struct UniformBufferObject {
     glm::mat4 model;
@@ -63,10 +65,7 @@ struct VulkanContext {
     Context core{};
     Texture texture{};
     Swapchain swapChain{};
-
-    VkShaderModule shaderModule = VK_NULL_HANDLE;
-    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
-    VkPipeline graphicsPipeline = VK_NULL_HANDLE;
+    Pipeline graphicsPipeline{};
 
     VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
 
