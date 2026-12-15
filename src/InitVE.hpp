@@ -19,6 +19,7 @@
 #include "Swapchain.hpp"
 #include "Shader.hpp"
 #include "Pipeline.hpp"
+#include "Descriptors.hpp"
 
 struct UniformBufferObject {
     glm::mat4 model;
