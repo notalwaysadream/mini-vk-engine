@@ -27,47 +27,6 @@ std::vector<VkDynamicState> dynamicStates{
     VK_DYNAMIC_STATE_SCISSOR
 };
 
-VkSurfaceFormatKHR chooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats) {
-    for (const auto& availableFormat : availableFormats) {
-        if (availableFormat.format == VK_FORMAT_B8G8R8A8_SRGB &&
-            availableFormat.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR) {
-            return availableFormat;
-        }
-    }
-    return availableFormats[0];
-}
-
-VkPresentModeKHR chooseSwapPresentMode(const std::vector<VkPresentModeKHR>& availablePresentModes) {
-    for (const auto& availablePresentMode : availablePresentModes) {
-        if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {
-            std::cout << "Mode : MAILBOX" << std::endl;
-            return VK_PRESENT_MODE_MAILBOX_KHR;
-        }
-    }
-    std::cout << "Mode : V-SYNC" << std::endl;
-    return VK_PRESENT_MODE_FIFO_KHR;
-}
-
-VkExtent2D chooseSwapExtent(GLFWwindow* window, const VkSurfaceCapabilitiesKHR& capabilities) {
-    if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
-        return capabilities.currentExtent;
-    }
-
-    int width = 0;
-    int height = 0;
-    glfwGetFramebufferSize(window, &width, &height);
-
-    VkExtent2D actualExtent = {
-        static_cast<uint32_t>(width),
-        static_cast<uint32_t>(height)
-    };
-
-    actualExtent.width = std::clamp(actualExtent.width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
-    actualExtent.height = std::clamp(actualExtent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
-
-    return actualExtent;
-}
-
 std::vector<char> readFile(const std::string& filename) {
     std::ifstream file(filename, std::ios::ate | std::ios::binary);
     if (!file.is_open()) {
@@ -92,115 +51,6 @@ VkShaderModule createShaderModule(VulkanContext& ctx, const std::vector<char>& c
 
     VK_CHECK(vkCreateShaderModule(ctx.core.device, &createInfo, nullptr, &ctx.shaderModule));
     return ctx.shaderModule;
-}
-
-void createSwapChain(VulkanContext& ctx) {
-    SwapChainSupportDetails swapChainSupport = querySwapChainSupport(ctx.core.physicalDevice, ctx.core.surface);
-
-    VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(swapChainSupport.formats);
-    VkPresentModeKHR presentMode = chooseSwapPresentMode(swapChainSupport.presentModes);
-    VkExtent2D extent = chooseSwapExtent(ctx.window.handle, swapChainSupport.capabilities);
-
-    uint32_t imageCount = swapChainSupport.capabilities.minImageCount + 1;
-    if (swapChainSupport.capabilities.maxImageCount > 0 && imageCount > swapChainSupport.capabilities.maxImageCount) {
-        imageCount = swapChainSupport.capabilities.maxImageCount;
-    }
-
-    VkSwapchainCreateInfoKHR createInfo{};
-    createInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-    createInfo.surface = ctx.core.surface;
-    createInfo.minImageCount = imageCount;
-    createInfo.imageFormat = surfaceFormat.format;
-    createInfo.imageColorSpace = surfaceFormat.colorSpace;
-    createInfo.imageExtent = extent;
-    createInfo.imageArrayLayers = 1;
-    createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
-
-    uint32_t queueFamilyIndices[] = {ctx.core.graphicsFamily, ctx.core.presentFamily};
-
-    if (ctx.core.graphicsFamily != ctx.core.presentFamily) {
-        createInfo.imageSharingMode = VK_SHARING_MODE_CONCURRENT;
-        createInfo.queueFamilyIndexCount = 2;
-        createInfo.pQueueFamilyIndices = queueFamilyIndices;
-    } else {
-        createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-        createInfo.queueFamilyIndexCount = 0;
-        createInfo.pQueueFamilyIndices = nullptr;
-    }
-
-    createInfo.preTransform = swapChainSupport.capabilities.currentTransform;
-    createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
-    createInfo.presentMode = presentMode;
-    createInfo.clipped = VK_TRUE;
-    createInfo.oldSwapchain = VK_NULL_HANDLE;
-
-    VK_CHECK(vkCreateSwapchainKHR(ctx.core.device, &createInfo, nullptr, &ctx.swapChain));
-
-    vkGetSwapchainImagesKHR(ctx.core.device, ctx.swapChain, &imageCount, nullptr);
-    ctx.swapChainImages.resize(imageCount);
-    vkGetSwapchainImagesKHR(ctx.core.device, ctx.swapChain, &imageCount, ctx.swapChainImages.data());
-
-    ctx.swapChainImageFormat = surfaceFormat.format;
-    ctx.swapChainExtent = extent;
-}
-
-void createImageViews(VulkanContext& ctx) {
-    ctx.swapChainImageViews.resize(ctx.swapChainImages.size());
-
-    for (size_t i = 0; i < ctx.swapChainImages.size(); i++) {
-        VkImageViewCreateInfo viewInfo{};
-        viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-        viewInfo.image = ctx.swapChainImages[i];
-        viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-        viewInfo.format = ctx.swapChainImageFormat;
-        viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        viewInfo.subresourceRange.baseMipLevel = 0;
-        viewInfo.subresourceRange.levelCount = 1;
-        viewInfo.subresourceRange.baseArrayLayer = 0;
-        viewInfo.subresourceRange.layerCount = 1;
-
-        VK_CHECK(vkCreateImageView(ctx.core.device, &viewInfo, nullptr, &ctx.swapChainImageViews[i]));
-    }
-}
-
-void createRenderPass(VulkanContext& ctx) {
-    VkAttachmentDescription colorAttachment{};
-    colorAttachment.format = ctx.swapChainImageFormat;
-    colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
-    colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    colorAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    colorAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-    colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    colorAttachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
-
-    VkAttachmentReference colorAttachmentRef{};
-    colorAttachmentRef.attachment = 0;
-    colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-
-    VkSubpassDependency dependency{};
-    dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
-    dependency.dstSubpass = 0;
-    dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependency.srcAccessMask = 0;
-    dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-    dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-
-    VkSubpassDescription subpass{};
-    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.colorAttachmentCount = 1;
-    subpass.pColorAttachments = &colorAttachmentRef;
-
-    VkRenderPassCreateInfo renderPassInfo{};
-    renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-    renderPassInfo.attachmentCount = 1;
-    renderPassInfo.pAttachments = &colorAttachment;
-    renderPassInfo.subpassCount = 1;
-    renderPassInfo.pSubpasses = &subpass;
-    renderPassInfo.dependencyCount = 1;
-    renderPassInfo.pDependencies = &dependency;
-
-    VK_CHECK(vkCreateRenderPass(ctx.core.device, &renderPassInfo, nullptr, &ctx.renderPass));
 }
 
 void createDescriptorSetLayout(VulkanContext& ctx) {
@@ -228,7 +78,7 @@ void createDescriptorSetLayout(VulkanContext& ctx) {
     VK_CHECK(vkCreateDescriptorSetLayout(ctx.core.device, &layoutInfo, nullptr, &ctx.descriptorSetLayout));
 }
 
-void createGraphicisPipeline(VulkanContext& ctx) {
+void createGraphicsPipeline(VulkanContext& ctx) {
     auto vertShaderCode = readFile("shaders/shader.vert.spv");
     auto fragShaderCode = readFile("shaders/shader.frag.spv");
 
@@ -272,14 +122,14 @@ void createGraphicisPipeline(VulkanContext& ctx) {
     VkViewport viewport{};
     viewport.x = 0.0f;
     viewport.y = 0.0f;
-    viewport.width = static_cast<float>(ctx.swapChainExtent.width);
-    viewport.height = static_cast<float>(ctx.swapChainExtent.height);
+    viewport.width = static_cast<float>(ctx.swapChain.extent.width);
+    viewport.height = static_cast<float>(ctx.swapChain.extent.height);
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
 
     VkRect2D scissor{};
     scissor.offset = {0, 0};
-    scissor.extent = ctx.swapChainExtent;
+    scissor.extent = ctx.swapChain.extent;
 
     VkPipelineViewportStateCreateInfo viewportState{};
     viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
@@ -309,6 +159,14 @@ void createGraphicisPipeline(VulkanContext& ctx) {
     multisampling.pSampleMask = nullptr;
     multisampling.alphaToCoverageEnable = VK_FALSE;
     multisampling.alphaToOneEnable = VK_FALSE;
+
+    VkPipelineDepthStencilStateCreateInfo depthStencil{};
+    depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+    depthStencil.depthTestEnable = VK_TRUE;
+    depthStencil.depthWriteEnable = VK_TRUE;
+    depthStencil.depthCompareOp = VK_COMPARE_OP_LESS;
+    depthStencil.depthBoundsTestEnable = VK_FALSE;
+    depthStencil.stencilTestEnable = VK_FALSE;
 
     VkPipelineColorBlendAttachmentState colorBlendAttachment{};
     colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
@@ -350,11 +208,11 @@ void createGraphicisPipeline(VulkanContext& ctx) {
     pipelineInfo.pViewportState = &viewportState;
     pipelineInfo.pRasterizationState = &rasterizer;
     pipelineInfo.pMultisampleState = &multisampling;
-    pipelineInfo.pDepthStencilState = nullptr;
+    pipelineInfo.pDepthStencilState = &depthStencil;
     pipelineInfo.pColorBlendState = &colorBlending;
     pipelineInfo.pDynamicState = &dynamicState;
     pipelineInfo.layout = ctx.pipelineLayout;
-    pipelineInfo.renderPass = ctx.renderPass;
+    pipelineInfo.renderPass = ctx.swapChain.renderPass;
     pipelineInfo.subpass = 0;
     pipelineInfo.basePipelineHandle = VK_NULL_HANDLE;
     pipelineInfo.basePipelineIndex = -1;
@@ -363,26 +221,6 @@ void createGraphicisPipeline(VulkanContext& ctx) {
 
     vkDestroyShaderModule(ctx.core.device, vertShaderModule, nullptr);
     vkDestroyShaderModule(ctx.core.device, fragShaderModule, nullptr);
-}
-
-void createFramebuffers(VulkanContext& ctx) {
-    ctx.swapChainFrameBuffers.resize(ctx.swapChainImageViews.size());
-    for (size_t i = 0; i < ctx.swapChainImageViews.size(); i++) {
-        VkImageView attachments[] = {
-            ctx.swapChainImageViews[i]
-        };
-
-        VkFramebufferCreateInfo framebufferInfo{};
-        framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-        framebufferInfo.renderPass = ctx.renderPass;
-        framebufferInfo.attachmentCount = 1;
-        framebufferInfo.pAttachments = attachments;
-        framebufferInfo.width = ctx.swapChainExtent.width;
-        framebufferInfo.height = ctx.swapChainExtent.height;
-        framebufferInfo.layers = 1;
-
-        VK_CHECK(vkCreateFramebuffer(ctx.core.device, &framebufferInfo, nullptr, &ctx.swapChainFrameBuffers[i]));
-    }
 }
 
 void createQuadMesh(VulkanContext& ctx) {
@@ -396,7 +234,7 @@ void createQuadMesh(VulkanContext& ctx) {
 }
 
 void createUniformBuffers(VulkanContext& ctx) {
-    VkDeviceSize bufferSize = sizeof(UnifromBufferObject);
+    VkDeviceSize bufferSize = sizeof(UniformBufferObject);
     ctx.uniformBuffers.resize(MAX_FRAMES_IN_FLIGHT);
 
     for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
@@ -436,7 +274,7 @@ void createDescriptorSets(VulkanContext& ctx) {
         VkDescriptorBufferInfo bufferInfo{};
         bufferInfo.buffer = ctx.uniformBuffers[i].handle;
         bufferInfo.offset = 0;
-        bufferInfo.range = sizeof(UnifromBufferObject);
+        bufferInfo.range = sizeof(UniformBufferObject);
 
         VkDescriptorImageInfo imageInfo{};
         imageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -487,27 +325,29 @@ void recordCommandBuffer(VulkanContext& ctx, VkCommandBuffer commandBuffer, uint
 
     VkRenderPassBeginInfo renderPassInfo{};
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    renderPassInfo.renderPass = ctx.renderPass;
-    renderPassInfo.framebuffer = ctx.swapChainFrameBuffers[imageIndex];
+    renderPassInfo.renderPass = ctx.swapChain.renderPass;
+    renderPassInfo.framebuffer = ctx.swapChain.framebuffers[imageIndex];
     renderPassInfo.renderArea.offset = {0, 0};
-    renderPassInfo.renderArea.extent = ctx.swapChainExtent;
+    renderPassInfo.renderArea.extent = ctx.swapChain.extent;
 
-    VkClearValue clearColor = {{{0.0f, 0.0f, 0.0f, 1.0f}}};
-    renderPassInfo.clearValueCount = 1;
-    renderPassInfo.pClearValues = &clearColor;
+    std::array<VkClearValue, 2> clearValues{};
+    clearValues[0].color = {{0.0f, 0.0f, 0.0f, 1.0f}};
+    clearValues[1].depthStencil = {1.0f, 0};
+    renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
+    renderPassInfo.pClearValues = clearValues.data();
 
     VkViewport viewport{};
     viewport.x = 0.0f;
     viewport.y = 0.0f;
-    viewport.width = static_cast<float>(ctx.swapChainExtent.width);
-    viewport.height = static_cast<float>(ctx.swapChainExtent.height);
+    viewport.width = static_cast<float>(ctx.swapChain.extent.width);
+    viewport.height = static_cast<float>(ctx.swapChain.extent.height);
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
     vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
 
     VkRect2D scissor{};
     scissor.offset = {0, 0};
-    scissor.extent = ctx.swapChainExtent;
+    scissor.extent = ctx.swapChain.extent;
     vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
     vkCmdBeginRenderPass(commandBuffer, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
@@ -523,7 +363,6 @@ void recordCommandBuffer(VulkanContext& ctx, VkCommandBuffer commandBuffer, uint
 
 void createSyncObjects(VulkanContext& ctx) {
     ctx.imageAvailableSemaphore.resize(MAX_FRAMES_IN_FLIGHT);
-    ctx.renderFinishedSemaphore.resize(ctx.swapChainImages.size());
     ctx.inFlightFence.resize(MAX_FRAMES_IN_FLIGHT);
 
     VkSemaphoreCreateInfo semaphoreInfo{};
@@ -537,49 +376,6 @@ void createSyncObjects(VulkanContext& ctx) {
         VK_CHECK(vkCreateSemaphore(ctx.core.device, &semaphoreInfo, nullptr, &ctx.imageAvailableSemaphore[i]));
         VK_CHECK(vkCreateFence(ctx.core.device, &fenceInfo, nullptr, &ctx.inFlightFence[i]));
     }
-
-    for (size_t i = 0; i < ctx.renderFinishedSemaphore.size(); i++) {
-        VK_CHECK(vkCreateSemaphore(ctx.core.device, &semaphoreInfo, nullptr, &ctx.renderFinishedSemaphore[i]));
-    }
-}
-
-void cleanupSwapChain(VulkanContext& ctx) {
-    for (auto frameBuffer : ctx.swapChainFrameBuffers) {
-        vkDestroyFramebuffer(ctx.core.device, frameBuffer, nullptr);
-    }
-    for (auto imageView : ctx.swapChainImageViews) {
-        vkDestroyImageView(ctx.core.device, imageView, nullptr);
-    }
-    vkDestroySwapchainKHR(ctx.core.device, ctx.swapChain, nullptr);
-    for (auto semaphore : ctx.renderFinishedSemaphore) {
-        vkDestroySemaphore(ctx.core.device, semaphore, nullptr);
-    }
-    ctx.renderFinishedSemaphore.clear();
-}
-
-void recreateSwapChain(VulkanContext& ctx) {
-    int width = 0;
-    int height = 0;
-    glfwGetFramebufferSize(ctx.window.handle, &width, &height);
-    while (width == 0 || height == 0) {
-        glfwGetFramebufferSize(ctx.window.handle, &width, &height);
-        glfwWaitEvents();
-    }
-
-    vkDeviceWaitIdle(ctx.core.device);
-
-    cleanupSwapChain(ctx);
-
-    createSwapChain(ctx);
-    createImageViews(ctx);
-    createFramebuffers(ctx);
-
-    ctx.renderFinishedSemaphore.resize(ctx.swapChainImages.size());
-    VkSemaphoreCreateInfo semaphoreInfo{};
-    semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-    for (size_t i = 0; i < ctx.renderFinishedSemaphore.size(); i++) {
-        VK_CHECK(vkCreateSemaphore(ctx.core.device, &semaphoreInfo, nullptr, &ctx.renderFinishedSemaphore[i]));
-    }
 }
 
 void updateUniformBuffer(VulkanContext& ctx, int32_t currentImage) {
@@ -588,11 +384,11 @@ void updateUniformBuffer(VulkanContext& ctx, int32_t currentImage) {
     auto currentTime = std::chrono::high_resolution_clock::now();
     float time = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
 
-    UnifromBufferObject ubo{};
+    UniformBufferObject ubo{};
     ubo.model = glm::rotate(glm::mat4(1.0f), time * glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
     ubo.view = glm::lookAt(glm::vec3(2.0f, 2.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
     ubo.proj = glm::perspective(glm::radians(45.0f),
-                              ctx.swapChainExtent.width / static_cast<float>(ctx.swapChainExtent.height),
+                              ctx.swapChain.extent.width / static_cast<float>(ctx.swapChain.extent.height),
                               0.1f, 10.0f);
     ubo.proj[1][1] *= -1;
 
@@ -602,15 +398,10 @@ void updateUniformBuffer(VulkanContext& ctx, int32_t currentImage) {
 void initVulkan(VulkanContext& ctx) {
     initWindow(ctx.window, WIDTH, HEIGHT, "Vulkan Quad");
     ctx.core = createContext(ctx.window.handle);
-
-    createSwapChain(ctx);
-    createImageViews(ctx);
-    createRenderPass(ctx);
+    ctx.swapChain = createSwapchain(ctx.core, ctx.window);
 
     createDescriptorSetLayout(ctx);
-    createGraphicisPipeline(ctx);
-
-    createFramebuffers(ctx);
+    createGraphicsPipeline(ctx);
 
     ctx.texture = loadTexture(ctx.core, "textures/texture.jpg", VK_FILTER_LINEAR);
 
@@ -628,10 +419,10 @@ void drawFrame(VulkanContext& ctx) {
     vkWaitForFences(ctx.core.device, 1, &ctx.inFlightFence[currentFrame], VK_TRUE, UINT64_MAX);
 
     uint32_t imageIndex = 0;
-    VkResult result = vkAcquireNextImageKHR(ctx.core.device, ctx.swapChain, UINT64_MAX,
+    VkResult result = vkAcquireNextImageKHR(ctx.core.device, ctx.swapChain.handle, UINT64_MAX,
                                             ctx.imageAvailableSemaphore[currentFrame], VK_NULL_HANDLE, &imageIndex);
     if (result == VK_ERROR_OUT_OF_DATE_KHR) {
-        recreateSwapChain(ctx);
+        recreateSwapchain(ctx.core, ctx.window, ctx.swapChain);
         return;
     } else if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
         fatal("failed to acquire swap chain image");
@@ -655,7 +446,7 @@ void drawFrame(VulkanContext& ctx) {
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &ctx.commandBuffer[currentFrame];
 
-    VkSemaphore signalSemaphores[] = {ctx.renderFinishedSemaphore[imageIndex]};
+    VkSemaphore signalSemaphores[] = {ctx.swapChain.renderFinished[imageIndex]};
     submitInfo.signalSemaphoreCount = 1;
     submitInfo.pSignalSemaphores = signalSemaphores;
 
@@ -666,7 +457,7 @@ void drawFrame(VulkanContext& ctx) {
     presentInfo.waitSemaphoreCount = 1;
     presentInfo.pWaitSemaphores = signalSemaphores;
 
-    VkSwapchainKHR swapChains[] = {ctx.swapChain};
+    VkSwapchainKHR swapChains[] = {ctx.swapChain.handle};
     presentInfo.swapchainCount = 1;
     presentInfo.pSwapchains = swapChains;
     presentInfo.pImageIndices = &imageIndex;
@@ -675,7 +466,7 @@ void drawFrame(VulkanContext& ctx) {
     result = vkQueuePresentKHR(ctx.core.presentQueue, &presentInfo);
     if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || ctx.window.resized) {
         ctx.window.resized = false;
-        recreateSwapChain(ctx);
+        recreateSwapchain(ctx.core, ctx.window, ctx.swapChain);
     } else if (result != VK_SUCCESS) {
         VK_CHECK(result);
     }
@@ -684,7 +475,8 @@ void drawFrame(VulkanContext& ctx) {
 }
 
 void cleanUp(VulkanContext& ctx) {
-    cleanupSwapChain(ctx);
+    vkDeviceWaitIdle(ctx.core.device);
+    destroySwapchain(ctx.core, ctx.swapChain);
 
     destroyTexture(ctx.core, ctx.texture);
 
@@ -699,7 +491,6 @@ void cleanUp(VulkanContext& ctx) {
 
     vkDestroyPipeline(ctx.core.device, ctx.graphicsPipeline, nullptr);
     vkDestroyPipelineLayout(ctx.core.device, ctx.pipelineLayout, nullptr);
-    vkDestroyRenderPass(ctx.core.device, ctx.renderPass, nullptr);
 
     for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
         vkDestroySemaphore(ctx.core.device, ctx.imageAvailableSemaphore[i], nullptr);

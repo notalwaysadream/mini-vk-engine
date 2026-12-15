@@ -16,8 +16,9 @@
 #include "Mesh.hpp"
 #include "Window.hpp"
 #include "Image.hpp"
+#include "Swapchain.hpp"
 
-struct UnifromBufferObject {
+struct UniformBufferObject {
     glm::mat4 model;
     glm::mat4 view;
     glm::mat4 proj;
@@ -61,24 +62,16 @@ struct VulkanContext {
     Window window{};
     Context core{};
     Texture texture{};
-
-    VkSwapchainKHR swapChain = VK_NULL_HANDLE;
-    std::vector<VkImage> swapChainImages{};
-    VkFormat swapChainImageFormat = VK_FORMAT_UNDEFINED;
-    VkExtent2D swapChainExtent{};
-    std::vector<VkImageView> swapChainImageViews{};
+    Swapchain swapChain{};
 
     VkShaderModule shaderModule = VK_NULL_HANDLE;
-    VkRenderPass renderPass = VK_NULL_HANDLE;
     VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
     VkPipeline graphicsPipeline = VK_NULL_HANDLE;
-    std::vector<VkFramebuffer> swapChainFrameBuffers{};
 
     VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
 
     std::vector<VkCommandBuffer> commandBuffer{};
     std::vector<VkSemaphore> imageAvailableSemaphore{};
-    std::vector<VkSemaphore> renderFinishedSemaphore{};
     std::vector<VkFence> inFlightFence{};
 
     std::vector<Vertex> vertices{};

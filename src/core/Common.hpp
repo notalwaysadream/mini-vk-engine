@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdlib>
-#define GLFW_INLCUDE_VULKAN
+#define GLFW_INCLUDE_VULKAN
 #include "vulkan/vulkan_core.h"
 #include <GLFW/glfw3.h>
 #include <cstdio>
