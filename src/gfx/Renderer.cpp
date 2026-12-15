@@ -75,7 +75,7 @@ VkCommandBuffer beginFrame(Renderer& r){
     VK_CHECK(vkBeginCommandBuffer(f.cmd, &begin));
 
     VkClearValue clears[2]{};
-    clears[0].color = {{0.45f, 0.65f, 0.95f, 1.0f}};
+    clears[0].color = {{0.0f, 0.0f, 0.0f, 1.0f}};
     clears[1].depthStencil = {1.0f, 0};
 
     VkRenderPassBeginInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
