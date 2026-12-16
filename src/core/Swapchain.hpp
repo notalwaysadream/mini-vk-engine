@@ -3,6 +3,8 @@
 #include "Window.hpp"
 #include "gfx/Image.hpp"
 
+namespace mve{
+
 struct Swapchain{
     // created only once and survies resizes
     VkRenderPass renderPass = VK_NULL_HANDLE;
@@ -24,3 +26,4 @@ struct Swapchain{
 Swapchain createSwapchain(Context& ctx, Window& window);
 void recreateSwapchain(Context& ctx, Window& window, Swapchain& sc);
 void destroySwapchain(Context& ctx, Swapchain& sc);
+}

@@ -1,6 +1,8 @@
 #pragma once
 #include "Image.hpp"
 
+namespace mve{
+
 struct DescriptorLayoutBuilder{
     std::vector<VkDescriptorSetLayoutBinding> bindings{};  
 
@@ -32,3 +34,4 @@ void writeUniformBuffer(VkDevice device, VkDescriptorSet set, uint32_t binding, 
 void writeTexture(VkDevice device, VkDescriptorSet set, uint32_t binding, const Texture& texture);
 
 
+}

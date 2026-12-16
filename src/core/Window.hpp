@@ -1,6 +1,8 @@
 #pragma once
 #include "Common.hpp"
 
+namespace mve{
+
 struct Window{
     GLFWwindow* handle = nullptr;
     uint32_t width = 0;
@@ -14,3 +16,4 @@ void destroyWindow(Window& w);
 inline bool windowShouldClose(const Window& w) {return glfwWindowShouldClose(w.handle);}
 inline void pollEvents() {glfwPollEvents();}
 
+}

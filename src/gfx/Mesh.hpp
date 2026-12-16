@@ -1,6 +1,8 @@
 #pragma once
 #include "Buffer.hpp"
 
+namespace mve{
+
 struct Mesh{
     Buffer vertex;
     Buffer index;
@@ -30,4 +32,5 @@ inline void drawMesh(VkCommandBuffer cmd, const Mesh& m) {
     vkCmdBindVertexBuffers(cmd, 0, 1, &m.vertex.handle, &offset);
     vkCmdBindIndexBuffer(cmd, m.index.handle, 0, m.indexType);
     vkCmdDrawIndexed(cmd, m.indexCount, 1, 0, 0, 0);
+}
 }

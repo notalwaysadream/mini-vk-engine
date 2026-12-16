@@ -1,6 +1,8 @@
 #include "Shader.hpp"
 #include <fstream>
 
+namespace mve{
+
 std::vector<char> readFile(const char* path){
     std::ifstream file(path, std::ios::ate | std::ios::binary);
     if (!file.is_open()) {
@@ -27,4 +29,5 @@ VkShaderModule createShaderModule(VkDevice device, const std::vector<char>& code
     VK_CHECK(vkCreateShaderModule(device, &info, nullptr, &module));
     return module;
     
+}
 }

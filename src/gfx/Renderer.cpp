@@ -1,6 +1,8 @@
 #include "Renderer.hpp"
 #include <cstring>
 
+namespace mve{
+
 Renderer createRenderer(Window& window){
     Renderer r{};
     r.window = &window;
@@ -75,7 +77,7 @@ VkCommandBuffer beginFrame(Renderer& r){
     VK_CHECK(vkBeginCommandBuffer(f.cmd, &begin));
 
     VkClearValue clears[2]{};
-    clears[0].color = {{0.0f, 0.0f, 0.0f, 1.0f}};
+    clears[0].color = {{0.529f, 0.808f, 0.922f, 1.0f}};
     clears[1].depthStencil = {1.0f, 0};
 
     VkRenderPassBeginInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
@@ -140,4 +142,5 @@ VkDescriptorSet createMaterialSet(Renderer& r, Texture& texture) {
     VkDescriptorSet set = allocateDescriptorSet(r.ctx.device, r.descriptorPool, r.materialLayout);
     writeTexture(r.ctx.device, set, 1, texture);
     return set;
+}
 }

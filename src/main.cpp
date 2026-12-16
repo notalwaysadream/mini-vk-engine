@@ -1,38 +1,26 @@
 #include "core/Window.hpp"
 #include "gfx/Renderer.hpp"
 #include "gfx/Mesh.hpp"
-#include "game/Camera.hpp"
+
 #include "Vertex.hpp"
+
+#include "game/Camera.hpp"
+#include "game/world/World.hpp"
+#include "game/world/WorldRenderer.hpp"
+
 #include <glm/gtc/matrix_transform.hpp>
 #include <chrono>
+#include <cmath>
 
 int main() {
-    Window window;
-    initWindow(window, 1024, 768, "MINI-VULKAN-ENGINE");
-    Renderer r = createRenderer(window);
+    mve::Window window;
+    mve::initWindow(window, 1024, 768, "MINI-VULKAN-ENGINE");
+    mve::Renderer r = mve::createRenderer(window);
 
-    const std::vector<Vertex> vertices = {
-        {{-0.5f, -0.5f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
-        {{0.5f, -0.5f, 0.0f}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}},
-        {{0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},
-        {{-0.5f, 0.5f, 0.0f}, {1.0f, 1.0f, 1.0f}, {0.0f, 1.0f}},
+    mve::Texture texture = mve::loadTexture(r.ctx, "textures/texture.jpg");
+    VkDescriptorSet material = mve::createMaterialSet(r, texture);
 
-        {{-0.5f, -0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}},
-        {{0.5f, -0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}},
-        {{0.5f, 0.5f, -0.5f}, {0.0f, 0.0f, 1.0f}, {1.0f, 1.0f}},
-        {{-0.5f, 0.5f, -0.5f}, {1.0f, 1.0f, 1.0f}, {0.0f, 1.0f}}
-    };
-
-    const std::vector<uint16_t> indices = {
-        0, 1, 2, 2, 3, 0,
-        4, 5, 6, 6, 7, 4
-    };
-
-    Mesh quad = createMesh(r.ctx, vertices, indices);
-    Texture texture = loadTexture(r.ctx, "textures/texture.jpg");
-    VkDescriptorSet material = createMaterialSet(r, texture);
-
-    PipelineDesc pd{};
+    mve::PipelineDesc pd{};
     pd.vertPath = "shaders/shader.vert.spv";
     pd.fragPath = "shaders/shader.frag.spv";
     pd.renderPass = r.swapchain.renderPass;
@@ -41,47 +29,59 @@ int main() {
     pd.setLayouts = {r.globalLayout, r.materialLayout};
     pd.cullMode = VK_CULL_MODE_NONE;
     pd.pushConstants = {{VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4)}};
-    Pipeline pipeline = createPipeline(r.ctx, pd);
+    mve::Pipeline pipeline = mve::createPipeline(r.ctx, pd);
+
+    World world;
+    generateRegion(world, {0, 0, -2}, {5, 5, 1});
+    WorldRenderer worldRenderer;
+    buildAllMeshes(r.ctx, world, worldRenderer);
 
     Camera cam;
+    cam.position = {32.0f, -20.0f, 30.0f};
+    cam.yaw = 1.57f;
+    cam.pitch = -0.5f;
+    cam.moveSpeed = 20.0f;
     initCamera(cam, window.handle);
 
     auto lastTime = std::chrono::steady_clock::now();
-    float angle = 0.0f;
-
-    while (!windowShouldClose(window)) {
-        pollEvents();
+    while (!mve::windowShouldClose(window)) {
+        mve::pollEvents();
         auto now = std::chrono::steady_clock::now();
         float dt = std::chrono::duration<float>(now - lastTime).count();
         lastTime = now;
-        angle += glm::radians(90.0f) * dt;
 
         updateCamera(cam, window.handle, dt);
 
-        VkCommandBuffer cmd = beginFrame(r);
+        static bool wasDown = false;
+        bool down = glfwGetKey(window.handle, GLFW_KEY_F) == GLFW_PRESS;
+        if (down && !wasDown){
+            glm::vec3 target = cam.position + cameraForward(cam) * 3.0f;
+            setBlockAndRemesh(r.ctx, world, worldRenderer, (int)std::floor(target.x), (int)std::floor(target.y), (int)std::floor(target.z), Block::Stone);
+        }
+        wasDown = down;
+
+        VkCommandBuffer cmd = mve::beginFrame(r);
         if (!cmd) continue;
 
-        CameraUBO camUBO{};
+        mve::CameraUBO camUBO{};
         camUBO.view = viewMatrix(cam);
         camUBO.proj = projMatrix(cam, r.swapchain.extent.width / static_cast<float>(r.swapchain.extent.height));
-        setCamera(r, camUBO);
+        mve::setCamera(r, camUBO);
 
-        bindPipeline(cmd, pipeline);
-        bindGlobals(r, cmd, pipeline);
-        bindDescriptorSet(cmd, pipeline, 1, material);
+        mve::bindPipeline(cmd, pipeline);
+        mve::bindGlobals(r, cmd, pipeline);
+        mve::bindDescriptorSet(cmd, pipeline, 1, material);
 
-        glm::mat4 model = glm::rotate(glm::mat4(1.0f), angle, glm::vec3(0, 0, 1));
-        pushConstants(cmd, pipeline, VK_SHADER_STAGE_VERTEX_BIT, model);
-        drawMesh(cmd, quad);
+        drawWorld(cmd, pipeline, worldRenderer);
 
-        endFrame(r);
+        mve::endFrame(r);
     }
 
     vkDeviceWaitIdle(r.ctx.device);
-    destroyPipeline(r.ctx, pipeline);
-    destroyTexture(r.ctx, texture);
-    destroyMesh(r.ctx, quad);
-    destroyRenderer(r);
-    destroyWindow(window);
+    destroyWorldRenderer(r.ctx, worldRenderer);
+    mve::destroyPipeline(r.ctx, pipeline);
+    mve::destroyTexture(r.ctx, texture);
+    mve::destroyRenderer(r);
+    mve::destroyWindow(window);
     return 0;
 }

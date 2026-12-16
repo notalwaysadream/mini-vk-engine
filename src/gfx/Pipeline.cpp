@@ -1,6 +1,8 @@
 #include "Pipeline.hpp"
 #include <array>
 
+namespace mve{
+
 Pipeline createPipeline(Context& ctx, PipelineDesc& d){
     VkShaderModule vert = createShaderModule(ctx.device, readFile(d.vertPath));
     VkShaderModule frag = createShaderModule(ctx.device, readFile(d.fragPath));
@@ -109,4 +111,5 @@ void destroyPipeline(Context& ctx, Pipeline& p) {
     vkDestroyPipeline(ctx.device, p.handle, nullptr);
     vkDestroyPipelineLayout(ctx.device, p.layout, nullptr);
     p = {};
+}
 }

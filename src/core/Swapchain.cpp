@@ -1,6 +1,8 @@
 #include "Swapchain.hpp"
 #include <iostream>
 
+namespace mve{
+
 static VkExtent2D chooseSwapExtent(GLFWwindow* window, const VkSurfaceCapabilitiesKHR& capabilities) {
     if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
         return capabilities.currentExtent;
@@ -235,4 +237,5 @@ void destroySwapchain(Context& ctx, Swapchain& sc) {
     destroySizeDependent(ctx, sc);
     vkDestroyRenderPass(ctx.device, sc.renderPass, nullptr);
     sc = {};
+}
 }

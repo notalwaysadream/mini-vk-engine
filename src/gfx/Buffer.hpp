@@ -2,6 +2,8 @@
 
 #include "core/Context.hpp"
 
+namespace mve{
+
 struct Buffer{
     VkBuffer handle = VK_NULL_HANDLE;
     VkDeviceMemory memory = VK_NULL_HANDLE;
@@ -15,3 +17,4 @@ Buffer createDeviceLocalBuffer(Context& ctx, const void* data, VkDeviceSize size
 
 void copyBuffer(Context& ctx, VkBuffer src, VkBuffer dst, VkDeviceSize size);
 void destroyBuffer(Context& ctx, Buffer& buffer);
+}

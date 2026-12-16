@@ -4,6 +4,8 @@
 #include "gfx/Descriptors.hpp"
 #include <array>
 
+namespace mve{
+
 constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
 struct CameraUBO{
@@ -44,3 +46,4 @@ void endFrame(Renderer& r);
 void setCamera(Renderer& r, CameraUBO& camera);
 void bindGlobals(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
 VkDescriptorSet createMaterialSet(Renderer& r, Texture& texture);
+}

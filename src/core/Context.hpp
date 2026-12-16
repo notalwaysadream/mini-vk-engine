@@ -3,6 +3,8 @@
 #include "Common.hpp"
 #include <optional>
 
+namespace mve{
+
 struct Context{
     VkInstance instance = VK_NULL_HANDLE;
     VkSurfaceKHR surface = VK_NULL_HANDLE;
@@ -29,3 +31,4 @@ SwapChainSupportDetails querySwapChainSupport(VkPhysicalDevice device, VkSurface
 uint32_t findMemoryType(Context& ctx, uint32_t typeBits, VkMemoryPropertyFlags props);
 VkCommandBuffer beginSingleTimeCommands(Context& ctx);
 void endSingleTimeCommands(Context& ctx, VkCommandBuffer cmd);
+}

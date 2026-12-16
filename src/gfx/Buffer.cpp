@@ -1,6 +1,8 @@
 #include "Buffer.hpp"
 #include <cstring>
 
+namespace mve{
+
 Buffer createBuffer(Context& ctx, VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags props){
     Buffer b{};
     b.size = size;
@@ -27,7 +29,7 @@ Buffer createBuffer(Context& ctx, VkDeviceSize size, VkBufferUsageFlags usage, V
 }
 
 Buffer createMappedBuffer(Context& ctx, VkDeviceSize size, VkBufferUsageFlags usage){
-    Buffer b = createBuffer(ctx, size, usage, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    Buffer b = mve::createBuffer(ctx, size, usage, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
     VK_CHECK(vkMapMemory(ctx.device, b.memory, 0, size, 0, &b.mapped));
     return b;
 }
@@ -41,11 +43,11 @@ void copyBuffer(Context& ctx, VkBuffer src, VkBuffer dst, VkDeviceSize size){
 }
 
 Buffer createDeviceLocalBuffer(Context& ctx, const void* data, VkDeviceSize size, VkBufferUsageFlags usage){
-    Buffer staging = createMappedBuffer(ctx, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+    Buffer staging = mve::createMappedBuffer(ctx, size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
     std::memcpy(staging.mapped, data, (size_t)size);
 
-    Buffer gpu = createBuffer(ctx, size, usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    copyBuffer(ctx, staging.handle, gpu.handle, size);
+    Buffer gpu = mve::createBuffer(ctx, size, usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    mve::copyBuffer(ctx, staging.handle, gpu.handle, size);
 
     destroyBuffer(ctx, staging);
     return gpu;
@@ -56,4 +58,5 @@ void destroyBuffer(Context& ctx, Buffer& b) {
     vkDestroyBuffer(ctx.device, b.handle, nullptr);
     vkFreeMemory(ctx.device, b.memory, nullptr);
     b = {};
+}
 }

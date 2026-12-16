@@ -2,6 +2,8 @@
 #include <iostream>
 #include <set>
 
+namespace mve{
+
 const std::vector<const char*> validationLayers = {
     "VK_LAYER_KHRONOS_validation"
 };
@@ -313,4 +315,5 @@ void destroyContext(Context& ctx){
     vkDestroySurfaceKHR(ctx.instance, ctx.surface, nullptr);
     vkDestroyInstance(ctx.instance, nullptr);
     ctx = {};
+}
 }

@@ -1,5 +1,7 @@
 #include "Window.hpp"
 
+namespace mve{
+
 static void onFramebufferResize(GLFWwindow* handle, int width, int height){
     auto* w = static_cast<Window*>(glfwGetWindowUserPointer(handle));
     w->width = (uint32_t)width;
@@ -25,3 +27,4 @@ void destroyWindow(Window& w){
     w = {};
 }
 
+}

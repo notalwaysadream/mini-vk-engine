@@ -1,5 +1,7 @@
 #include "Descriptors.hpp"
 
+namespace mve{
+
 VkDescriptorPool createDescriptorPool(VkDevice device, uint32_t maxSets, const std::vector<VkDescriptorPoolSize>& sizes){
     VkDescriptorPoolCreateInfo poolInfo{};
     poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
@@ -47,4 +49,5 @@ void writeTexture(VkDevice device, VkDescriptorSet set, uint32_t binding, const 
     w.descriptorCount = 1;
     w.pImageInfo = &imgInfo;
     vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
+}
 }

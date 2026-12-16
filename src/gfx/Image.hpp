@@ -1,6 +1,8 @@
 #pragma once
 #include "Buffer.hpp"
 
+namespace mve{
+
 struct Image{
     VkImage handle = VK_NULL_HANDLE;
     VkDeviceMemory memory = VK_NULL_HANDLE;
@@ -30,3 +32,4 @@ struct Texture{
 
 Texture loadTexture(Context& ctx, const char* path, VkFilter filter = VK_FILTER_LINEAR);
 void destroyTexture(Context& ctx, Texture& texture);
+}

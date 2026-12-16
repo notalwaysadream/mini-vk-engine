@@ -2,6 +2,8 @@
 #include <cstring>
 #include <stb/stb_image.h>
 
+namespace mve {
+
 Image createImage(Context& ctx, ImageDesc& d){
     Image img{};
     img.format = d.format;
@@ -82,7 +84,7 @@ Texture loadTexture(Context& ctx, const char* path, VkFilter filter){
     desc.width = (uint32_t)w;
     desc.height = (uint32_t)h;
     desc.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-    tex.image = createImage(ctx, desc);
+    tex.image = mve::createImage(ctx, desc);
 
     transitionImageLayout(ctx, tex.image.handle , VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     copyBufferToImage(ctx, staging.handle, tex.image.handle, (uint32_t)(w), (uint32_t)(h));
@@ -156,6 +158,7 @@ void copyBufferToImage(Context& ctx, VkBuffer buffer, VkImage image, uint32_t wi
 
 void destroyTexture(Context& ctx, Texture& tex) {
     vkDestroySampler(ctx.device, tex.sampler, nullptr);
-    destroyImage(ctx, tex.image);
+    mve::destroyImage(ctx, tex.image);
     tex = {};
+}
 }

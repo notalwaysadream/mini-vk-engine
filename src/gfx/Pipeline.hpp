@@ -1,6 +1,8 @@
 #pragma once
 #include "Shader.hpp"
 
+namespace mve{
+
 struct Pipeline{
     VkPipeline handle = VK_NULL_HANDLE;
     VkPipelineLayout layout = VK_NULL_HANDLE;  
@@ -40,4 +42,5 @@ inline void bindDescriptorSet(VkCommandBuffer cmd, const Pipeline& p, uint32_t s
 template <class T>
 inline void pushConstants(VkCommandBuffer cmd, const Pipeline& p, VkShaderStageFlags stages, const T& data) {
     vkCmdPushConstants(cmd, p.layout, stages, 0, (uint32_t)sizeof(T), &data);
+}
 }
