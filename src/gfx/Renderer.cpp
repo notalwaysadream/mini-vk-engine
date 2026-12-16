@@ -3,19 +3,34 @@
 
 namespace mve{
 
+static Image createDrawImage(Context& ctx, VkExtent2D extent) {
+    ImageDesc desc{};
+    desc.width = extent.width;
+    desc.height = extent.height;
+    desc.format = VK_FORMAT_R8G8B8A8_UNORM;
+    desc.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    return createImage(ctx, desc);
+}
+
 Renderer createRenderer(Window& window){
     Renderer r{};
     r.window = &window;
     r.ctx = createContext(window.handle);
     r.swapchain = createSwapchain(r.ctx, window); 
+    r.drawImage = createDrawImage(r.ctx, r.swapchain.extent);
     r.descriptorPool = createDescriptorPool(r.ctx.device, 1000, {
                                                 {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 100},
-                                                {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 900}
+                                                {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 890},
+                                                {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 10}
                                             });
     r.globalLayout = DescriptorLayoutBuilder()
         .add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT).build(r.ctx.device);
     r.materialLayout = DescriptorLayoutBuilder()
         .add(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT).build(r.ctx.device);
+    r.drawImageLayout = DescriptorLayoutBuilder()
+        .add(0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_SHADER_STAGE_COMPUTE_BIT).build(r.ctx.device);
+    r.drawImageSet = allocateDescriptorSet(r.ctx.device, r.descriptorPool, r.drawImageLayout);
+    writeStorageImage(r.ctx.device, r.drawImageSet, 0, r.drawImage);
 
     VkCommandBufferAllocateInfo cb{};
     cb.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
@@ -48,9 +63,11 @@ void destroyRenderer(Renderer& r){
         vkDestroySemaphore(r.ctx.device, f.imageAvailable, nullptr);
         destroyBuffer(r.ctx, f.cameraBuffer);
     }
+    vkDestroyDescriptorSetLayout(r.ctx.device, r.drawImageLayout, nullptr);
     vkDestroyDescriptorSetLayout(r.ctx.device, r.materialLayout, nullptr);
     vkDestroyDescriptorSetLayout(r.ctx.device, r.globalLayout, nullptr);
     vkDestroyDescriptorPool(r.ctx.device, r.descriptorPool, nullptr);
+    destroyImage(r.ctx, r.drawImage);
     destroySwapchain(r.ctx, r.swapchain);
     destroyContext(r.ctx);
     r = {};
@@ -66,6 +83,9 @@ VkCommandBuffer beginFrame(Renderer& r){
     VkResult res = vkAcquireNextImageKHR(device, r.swapchain.handle, UINT64_MAX, f.imageAvailable, VK_NULL_HANDLE, &r.imageIndex);
     if (res == VK_ERROR_OUT_OF_DATE_KHR){
         recreateSwapchain(r.ctx, *r.window, r.swapchain);
+        destroyImage(r.ctx, r.drawImage);
+        r.drawImage = createDrawImage(r.ctx, r.swapchain.extent);
+        writeStorageImage(r.ctx.device, r.drawImageSet, 0, r.drawImage);
         return VK_NULL_HANDLE;
     }
     if (res != VK_SUCCESS && res != VK_SUBOPTIMAL_KHR) fatal("failed to acquire swapchain image");
@@ -76,28 +96,19 @@ VkCommandBuffer beginFrame(Renderer& r){
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     VK_CHECK(vkBeginCommandBuffer(f.cmd, &begin));
 
-    VkClearValue clears[2]{};
-    clears[0].color = {{0.529f, 0.808f, 0.922f, 1.0f}};
-    clears[1].depthStencil = {1.0f, 0};
-
-    VkRenderPassBeginInfo pass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-    pass.renderPass = r.swapchain.renderPass;
-    pass.framebuffer = r.swapchain.framebuffers[r.imageIndex];
-    pass.renderArea.extent = r.swapchain.extent;
-    pass.clearValueCount = 2;
-    pass.pClearValues = clears;
-    vkCmdBeginRenderPass(f.cmd, &pass, VK_SUBPASS_CONTENTS_INLINE);
-
-    VkViewport vp{0.0f, 0.0f, (float)r.swapchain.extent.width, (float)r.swapchain.extent.height, 0.0f, 1.0f};
-    VkRect2D sc{{0, 0}, r.swapchain.extent};
-    vkCmdSetViewport(f.cmd, 0, 1, &vp);
-    vkCmdSetScissor(f.cmd, 0, 1, &sc);
+    mve::transitionImage(f.cmd, r.drawImage.handle, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
     return f.cmd;
 }
 
 void endFrame(Renderer& r) {
     FrameData& f = r.frames[r.frameIndex];
-    vkCmdEndRenderPass(f.cmd);
+    VkImage swapImg = r.swapchain.images[r.imageIndex];
+
+    transitionImage(f.cmd, r.drawImage.handle, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    transitionImage(f.cmd, swapImg, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    blitImage(f.cmd, r.drawImage.handle, r.drawImage.extent, swapImg, r.swapchain.extent);
+    transitionImage(f.cmd, swapImg, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    
     VK_CHECK(vkEndCommandBuffer(f.cmd));
 
     VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -124,6 +135,9 @@ void endFrame(Renderer& r) {
     if (res == VK_ERROR_OUT_OF_DATE_KHR || res == VK_SUBOPTIMAL_KHR || r.window->resized) {
     r.window->resized = false;
     recreateSwapchain(r.ctx, *r.window, r.swapchain);
+    destroyImage(r.ctx, r.drawImage);
+    r.drawImage = createDrawImage(r.ctx, r.swapchain.extent);
+
     } else if (res != VK_SUCCESS) {
     fatal("failed to present");
     }
@@ -143,4 +157,9 @@ VkDescriptorSet createMaterialSet(Renderer& r, Texture& texture) {
     writeTexture(r.ctx.device, set, 1, texture);
     return set;
 }
+
+void bindDrawImage(Renderer& r, VkCommandBuffer cmd, Pipeline& p) {
+    bindComputeDescriptorSet(cmd, p, 0, r.drawImageSet);
+}
+
 }

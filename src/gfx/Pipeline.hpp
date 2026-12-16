@@ -28,7 +28,28 @@ struct PipelineDesc{
     bool blend = false; 
 };
 
+struct ComputePipelineDesc{
+    const char* compPath = nullptr;
+    std::vector<VkDescriptorSetLayout> setLayouts{};
+    std::vector<VkPushConstantRange> pushConstants{};
+};
+
 Pipeline createPipeline(Context& ctx, PipelineDesc& desc);
+inline void bindComputePipeline(VkCommandBuffer cmd, const Pipeline& p) {
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p.handle);
+}
+
+inline void dispatchCompute(VkCommandBuffer cmd, uint32_t width, uint32_t height, uint32_t localX = 8, uint32_t localY = 8) {
+    uint32_t groupsX = (width + localX - 1) / localX;
+    uint32_t groupsY = (height + localY - 1) / localY;
+    vkCmdDispatch(cmd, groupsX, groupsY, 1);
+}
+
+inline void bindComputeDescriptorSet(VkCommandBuffer cmd, const Pipeline& p, uint32_t setIndex, VkDescriptorSet set) {
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p.layout, setIndex, 1, &set, 0, nullptr);
+}
+
+Pipeline createComputePipeline(Context& ctx, ComputePipelineDesc& desc);
 void destroyPipeline(Context& ctx, Pipeline& p);
 
 inline void bindPipeline(VkCommandBuffer cmd, const Pipeline& p) {

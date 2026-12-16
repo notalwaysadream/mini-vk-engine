@@ -1,4 +1,4 @@
-#include "game/Camera.hpp"
+#include "game/camera/Camera.hpp"
 #include <GLFW/glfw3.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
@@ -31,7 +31,7 @@ glm::mat4 projMatrix(const Camera& c, float aspect) {
 void initCamera(Camera& c, GLFWwindow* window) {
     if (!window) return;
 
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
     if (glfwRawMouseMotionSupported()) {
         glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
     }

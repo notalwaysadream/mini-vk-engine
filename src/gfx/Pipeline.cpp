@@ -112,4 +112,33 @@ void destroyPipeline(Context& ctx, Pipeline& p) {
     vkDestroyPipelineLayout(ctx.device, p.layout, nullptr);
     p = {};
 }
+
+Pipeline createComputePipeline(Context& ctx, ComputePipelineDesc& d) {
+    VkShaderModule comp = createShaderModule(ctx.device, readFile(d.compPath));
+
+    VkPipelineShaderStageCreateInfo stage{};
+    stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+    stage.module = comp;
+    stage.pName = "main";
+
+    Pipeline p{};
+    VkPipelineLayoutCreateInfo layoutInfo{};
+    layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    layoutInfo.setLayoutCount = (uint32_t)d.setLayouts.size();
+    layoutInfo.pSetLayouts = d.setLayouts.data();
+    layoutInfo.pushConstantRangeCount = (uint32_t)d.pushConstants.size();
+    layoutInfo.pPushConstantRanges = d.pushConstants.data();
+    VK_CHECK(vkCreatePipelineLayout(ctx.device, &layoutInfo, nullptr, &p.layout));
+
+    VkComputePipelineCreateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+    info.stage = stage;
+    info.layout = p.layout;
+    VK_CHECK(vkCreateComputePipelines(ctx.device, VK_NULL_HANDLE, 1, &info, nullptr, &p.handle));
+
+    vkDestroyShaderModule(ctx.device, comp, nullptr);
+    return p;
+}
+
 }

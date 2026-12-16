@@ -136,7 +136,7 @@ static void buildSwapchain(Context& ctx, Window& window, Swapchain& sc){
     info.imageColorSpace = surfaceFormat.colorSpace;
     info.imageExtent = sc.extent;
     info.imageArrayLayers = 1;
-    info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 
     uint32_t families[] = {ctx.graphicsFamily, ctx.presentFamily};
 

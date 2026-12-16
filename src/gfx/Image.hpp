@@ -32,4 +32,8 @@ struct Texture{
 
 Texture loadTexture(Context& ctx, const char* path, VkFilter filter = VK_FILTER_LINEAR);
 void destroyTexture(Context& ctx, Texture& texture);
+
+void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout oldLayout, VkImageLayout newLayout);
+void blitImage(VkCommandBuffer cmd, VkImage src, VkExtent2D srcSize, VkImage dst, VkExtent2D dstSize);
+
 }

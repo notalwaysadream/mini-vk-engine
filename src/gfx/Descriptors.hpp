@@ -33,5 +33,7 @@ VkDescriptorSet allocateDescriptorSet(VkDevice device, VkDescriptorPool pool, Vk
 void writeUniformBuffer(VkDevice device, VkDescriptorSet set, uint32_t binding, const Buffer& buffer);
 void writeTexture(VkDevice device, VkDescriptorSet set, uint32_t binding, const Texture& texture);
 
+void writeStorageBuffer(VkDevice device, VkDescriptorSet set, uint32_t binding, const Buffer& buffer);
+void writeStorageImage(VkDevice device, VkDescriptorSet set, uint32_t binding, const Image& image);
 
 }

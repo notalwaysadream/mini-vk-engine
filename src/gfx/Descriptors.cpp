@@ -50,4 +50,29 @@ void writeTexture(VkDevice device, VkDescriptorSet set, uint32_t binding, const 
     w.pImageInfo = &imgInfo;
     vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
 }
+
+void writeStorageBuffer(VkDevice device, VkDescriptorSet set, uint32_t binding, const Buffer& buffer) {
+    VkDescriptorBufferInfo bufInfo{buffer.handle, 0, buffer.size};
+    VkWriteDescriptorSet w{};
+    w.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    w.dstSet = set;
+    w.dstBinding = binding;
+    w.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    w.descriptorCount = 1;
+    w.pBufferInfo = &bufInfo;
+    vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
+}
+
+void writeStorageImage(VkDevice device, VkDescriptorSet set, uint32_t binding, const Image& image) {
+    VkDescriptorImageInfo imgInfo{VK_NULL_HANDLE, image.view, VK_IMAGE_LAYOUT_GENERAL};
+    VkWriteDescriptorSet w{};
+    w.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    w.dstSet = set;
+    w.dstBinding = binding;
+    w.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    w.descriptorCount = 1;
+    w.pImageInfo = &imgInfo;
+    vkUpdateDescriptorSets(device, 1, &w, 0, nullptr);
+}
+
 }

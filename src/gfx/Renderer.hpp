@@ -25,10 +25,13 @@ struct Renderer{
     Window* window = nullptr;
     Context ctx{};
     Swapchain swapchain{};  
+    Image drawImage{};
 
     VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
     VkDescriptorSetLayout globalLayout = VK_NULL_HANDLE;
     VkDescriptorSetLayout materialLayout = VK_NULL_HANDLE;
+    VkDescriptorSetLayout drawImageLayout = VK_NULL_HANDLE;
+    VkDescriptorSet drawImageSet = VK_NULL_HANDLE;
 
     std::array<FrameData, MAX_FRAMES_IN_FLIGHT> frames{};
     uint32_t frameIndex = 0;
@@ -45,5 +48,9 @@ void endFrame(Renderer& r);
 // writes this frame's uniform buffer
 void setCamera(Renderer& r, CameraUBO& camera);
 void bindGlobals(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
+void bindDrawImage(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
+inline void dispatchScreen(Renderer& r, VkCommandBuffer cmd, uint32_t localX = 8, uint32_t localY = 8) {
+    dispatchCompute(cmd, r.drawImage.extent.width, r.drawImage.extent.height, localX, localY);
+}
 VkDescriptorSet createMaterialSet(Renderer& r, Texture& texture);
 }
