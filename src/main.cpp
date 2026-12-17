@@ -8,43 +8,37 @@ int main() {
     mve::Window window;
     mve::initWindow(window, 1024, 768, "MINI-VULKAN-ENGINE");
     mve::Renderer r = mve::createRenderer(window);
+    r.mode = mve::FrameMode::ComputeBlit;
 
-    VkDescriptorSetLayout computeLayout = mve::DescriptorLayoutBuilder()
-        .add(0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_SHADER_STAGE_COMPUTE_BIT)
-        .build(r.ctx.device);
-
-    VkDescriptorSet computeSet = mve::allocateDescriptorSet(r.ctx.device, r.descriptorPool, computeLayout);
-    mve::writeStorageImage(r.ctx.device, computeSet, 0, r.drawImage);
+    struct TimePush{float time;};
 
     mve::ComputePipelineDesc desc{};
-    desc.compPath = "shaders/gradient.comp.spv";
+    desc.compPath = "shaders/gradient_time.comp.spv";
     desc.setLayouts = {r.drawImageLayout};
+    desc.pushConstants = {{VK_SHADER_STAGE_COMPUTE_BIT, 0 ,sizeof(TimePush)}};
     mve::Pipeline pipeline = mve::createComputePipeline(r.ctx, desc);
 
     Camera cam;
     initCamera(cam, window.handle);
 
-    VkImageView lastDrawView = r.drawImage.view;
-
+    float t = 0.0f;
     auto lastTime = std::chrono::steady_clock::now();
     while (!mve::windowShouldClose(window)) {
         mve::pollEvents();
         auto now = std::chrono::steady_clock::now();
         float dt = std::chrono::duration<float>(now - lastTime).count();
         lastTime = now;
+        t += dt;
 
         updateCamera(cam, window.handle, dt);
 
         VkCommandBuffer cmd = mve::beginFrame(r);
         if (!cmd) continue;
 
-        if(r.drawImage.view != lastDrawView){
-            mve::writeStorageImage(r.ctx.device, computeSet, 0, r.drawImage);
-            lastDrawView = r.drawImage.view;
-        }
-
+        TimePush pc{t};
         mve::bindComputePipeline(cmd, pipeline);
         mve::bindDrawImage(r, cmd, pipeline);
+        mve::pushConstants(cmd, pipeline, VK_SHADER_STAGE_COMPUTE_BIT, pc);
         mve::dispatchScreen(r, cmd);
 
         mve::endFrame(r);
@@ -52,7 +46,6 @@ int main() {
 
     vkDeviceWaitIdle(r.ctx.device);
     mve::destroyPipeline(r.ctx, pipeline);
-    vkDestroyDescriptorSetLayout(r.ctx.device, computeLayout, nullptr);
     mve::destroyRenderer(r);
     mve::destroyWindow(window);
     return 0;

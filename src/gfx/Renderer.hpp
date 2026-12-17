@@ -10,8 +10,16 @@ constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
 struct CameraUBO{
     glm::mat4 view;
-    glm::mat4 proj;  
+    glm::mat4 proj;
+    glm::mat4 invView;
+    glm::mat4 invProj;
 };
+
+inline CameraUBO makeCameraUBO(const glm::mat4& view, const glm::mat4& proj) {
+    return CameraUBO{view, proj, glm::inverse(view), glm::inverse(proj)};
+}
+
+enum class FrameMode { ComputeBlit, Graphics };
 
 struct FrameData{
     VkCommandBuffer cmd = VK_NULL_HANDLE;
@@ -36,16 +44,15 @@ struct Renderer{
     std::array<FrameData, MAX_FRAMES_IN_FLIGHT> frames{};
     uint32_t frameIndex = 0;
     uint32_t imageIndex = 0;
+    FrameMode mode = FrameMode::ComputeBlit;
 };
 
 Renderer createRenderer(Window& window);
 void destroyRenderer(Renderer& r);
 
-// returns a commnd buffer to record into
 VkCommandBuffer beginFrame(Renderer& r);
 void endFrame(Renderer& r);
 
-// writes this frame's uniform buffer
 void setCamera(Renderer& r, CameraUBO& camera);
 void bindGlobals(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
 void bindDrawImage(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
@@ -53,4 +60,12 @@ inline void dispatchScreen(Renderer& r, VkCommandBuffer cmd, uint32_t localX = 8
     dispatchCompute(cmd, r.drawImage.extent.width, r.drawImage.extent.height, localX, localY);
 }
 VkDescriptorSet createMaterialSet(Renderer& r, Texture& texture);
+
+inline void bindGlobalsCompute(Renderer& r, VkCommandBuffer cmd, Pipeline& p, uint32_t setIndex) {
+    bindComputeDescriptorSet(cmd, p, setIndex, r.frames[r.frameIndex].globalSet);
+}
+
+void beginRenderPass(Renderer& r, VkCommandBuffer cmd, glm::vec4 clearColor = {0.05f, 0.05f, 0.08f, 1.0f});
+void endRenderPass(VkCommandBuffer cmd);
+void setViewportScissor(Renderer& r, VkCommandBuffer cmd);
 }

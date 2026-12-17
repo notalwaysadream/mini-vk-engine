@@ -18,6 +18,8 @@ struct Camera {
 
     double lastMouseX = 0.0;
     double lastMouseY = 0.0;
+
+    int cursorModeValue = GLFW_CURSOR_NORMAL;
 };
 
 void initCamera(Camera& c, GLFWwindow* window);

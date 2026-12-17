@@ -6,7 +6,7 @@
 
 static const glm::vec3 WORLD_UP(0.0f, 0.0f, 1.0f);
 
-glm::vec3 cameraForward(const Camera& c) {
+glm::vec3 cameraForward(const Camera& c){
     return glm::normalize(glm::vec3(
         std::cos(c.pitch) * std::cos(c.yaw),
         std::cos(c.pitch) * std::sin(c.yaw),
@@ -14,24 +14,24 @@ glm::vec3 cameraForward(const Camera& c) {
     ));
 }
 
-glm::vec3 cameraRight(const Camera& c) {
+glm::vec3 cameraRight(const Camera& c){
     return glm::normalize(glm::cross(cameraForward(c), WORLD_UP));
 }
 
-glm::mat4 viewMatrix(const Camera& c) {
+glm::mat4 viewMatrix(const Camera& c){
     return glm::lookAt(c.position, c.position + cameraForward(c), WORLD_UP);
 }
 
-glm::mat4 projMatrix(const Camera& c, float aspect) {
+glm::mat4 projMatrix(const Camera& c, float aspect){
     glm::mat4 p = glm::perspective(glm::radians(c.fovY), aspect, c.nearZ, c.farZ);
     p[1][1] *= -1.0f;
     return p;
 }
 
-void initCamera(Camera& c, GLFWwindow* window) {
+void initCamera(Camera& c, GLFWwindow* window){
     if (!window) return;
 
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+    glfwSetInputMode(window, GLFW_CURSOR, c.cursorModeValue);
     if (glfwRawMouseMotionSupported()) {
         glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
     }
@@ -39,10 +39,10 @@ void initCamera(Camera& c, GLFWwindow* window) {
     glfwGetCursorPos(window, &c.lastMouseX, &c.lastMouseY);
 }
 
-void updateCamera(Camera& c, GLFWwindow* window, float dt) {
+void updateCamera(Camera& c, GLFWwindow* window, float dt){
     if (!window) return;
 
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS){
         glfwSetWindowShouldClose(window, GLFW_TRUE);
     }
 

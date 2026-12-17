@@ -2,6 +2,7 @@
 #include "Context.hpp"
 #include "Window.hpp"
 #include "gfx/Image.hpp"
+#include <algorithm>
 
 namespace mve{
 

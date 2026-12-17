@@ -2,6 +2,7 @@
 
 #include "Common.hpp"
 #include <optional>
+#include <cstring>
 
 namespace mve{
 
