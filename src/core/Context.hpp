@@ -17,6 +17,7 @@ struct Context{
     uint32_t presentFamily = 0;
     VkCommandPool commandPool = VK_NULL_HANDLE;
     VkPhysicalDeviceProperties properties{};
+    VkSampleCountFlagBits msaaSamples = VK_SAMPLE_COUNT_1_BIT;
 };
 
 struct SwapChainSupportDetails{

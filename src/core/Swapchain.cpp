@@ -1,7 +1,7 @@
 #include "Swapchain.hpp"
 #include <iostream>
 
-namespace mve{
+namespace mve {
 
 static VkExtent2D chooseSwapExtent(GLFWwindow* window, const VkSurfaceCapabilitiesKHR& capabilities) {
     if (capabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
@@ -44,7 +44,7 @@ static VkSurfaceFormatKHR chooseSwapSurfaceFormat(const std::vector<VkSurfaceFor
     return availableFormats[0];
 }
 
-static VkFormat findDepthFormat(Context& ctx){
+static VkFormat findDepthFormat(Context& ctx) {
     const VkFormat candidates[] = {VK_FORMAT_D32_SFLOAT, VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT};
     for (VkFormat f : candidates) {
         VkFormatProperties p{};
@@ -58,24 +58,34 @@ static VkFormat findDepthFormat(Context& ctx){
 static VkRenderPass createRenderPass(Context& ctx, VkFormat colorFormat, VkFormat depthFormat) {
     VkAttachmentDescription color{};
     color.format = colorFormat;
-    color.samples = VK_SAMPLE_COUNT_1_BIT;
+    color.samples = ctx.msaaSamples;
     color.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-    color.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    color.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     color.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     color.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     color.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    color.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    color.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
     VkAttachmentDescription depth{};
     depth.format = depthFormat;
-    depth.samples = VK_SAMPLE_COUNT_1_BIT;
+    depth.samples = ctx.msaaSamples;
     depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     depth.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     depth.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     depth.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     depth.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     depth.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-    
+
+    VkAttachmentDescription colorResolve{};
+    colorResolve.format = colorFormat;
+    colorResolve.samples = VK_SAMPLE_COUNT_1_BIT;
+    colorResolve.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    colorResolve.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    colorResolve.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    colorResolve.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    colorResolve.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    colorResolve.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+
     VkAttachmentReference colorRef{};
     colorRef.attachment = 0;
     colorRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -83,6 +93,10 @@ static VkRenderPass createRenderPass(Context& ctx, VkFormat colorFormat, VkForma
     VkAttachmentReference depthRef{};
     depthRef.attachment = 1;
     depthRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+    VkAttachmentReference resolveRef{};
+    resolveRef.attachment = 2;
+    resolveRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
     VkSubpassDependency dep{};
     dep.srcSubpass = VK_SUBPASS_EXTERNAL;
@@ -97,11 +111,12 @@ static VkRenderPass createRenderPass(Context& ctx, VkFormat colorFormat, VkForma
     subpass.colorAttachmentCount = 1;
     subpass.pColorAttachments = &colorRef;
     subpass.pDepthStencilAttachment = &depthRef;
+    subpass.pResolveAttachments = &resolveRef;
 
-    VkAttachmentDescription attachments[] = {color, depth};
+    VkAttachmentDescription attachments[] = {color, depth, colorResolve};
     VkRenderPassCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-    info.attachmentCount = 2;
+    info.attachmentCount = 3;
     info.pAttachments = attachments;
     info.subpassCount = 1;
     info.pSubpasses = &subpass;
@@ -114,7 +129,7 @@ static VkRenderPass createRenderPass(Context& ctx, VkFormat colorFormat, VkForma
     return pass;
 }
 
-static void buildSwapchain(Context& ctx, Window& window, Swapchain& sc){
+static void buildSwapchain(Context& ctx, Window& window, Swapchain& sc) {
     SwapChainSupportDetails support = querySwapChainSupport(ctx.physicalDevice, ctx.surface);
 
     VkSurfaceFormatKHR surfaceFormat = chooseSwapSurfaceFormat(support.formats);
@@ -161,7 +176,7 @@ static void buildSwapchain(Context& ctx, Window& window, Swapchain& sc){
     vkGetSwapchainImagesKHR(ctx.device, sc.handle, &n, sc.images.data());
 
     sc.views.resize(n);
-    for (uint32_t i = 0; i < n; i++){
+    for (uint32_t i = 0; i < n; i++) {
         VkImageViewCreateInfo v{};
         v.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
         v.image = sc.images[i];
@@ -171,26 +186,36 @@ static void buildSwapchain(Context& ctx, Window& window, Swapchain& sc){
         VK_CHECK(vkCreateImageView(ctx.device, &v, nullptr, &sc.views[i]));
     }
 
+    ImageDesc c{};
+    c.width = sc.extent.width;
+    c.height = sc.extent.height;
+    c.format = sc.format;
+    c.samples = ctx.msaaSamples;
+    c.usage = VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    c.aspect = VK_IMAGE_ASPECT_COLOR_BIT;
+    sc.color = createImage(ctx, c);
+
     ImageDesc d{};
     d.width = sc.extent.width;
     d.height = sc.extent.height;
     d.format = sc.depthFormat;
+    d.samples = ctx.msaaSamples;
     d.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
     d.aspect = VK_IMAGE_ASPECT_DEPTH_BIT;
     sc.depth = createImage(ctx, d);
 }
 
-void buildFramebuffers(Context& ctx, Swapchain& sc){
+void buildFramebuffers(Context& ctx, Swapchain& sc) {
     size_t n = sc.views.size();
     sc.framebuffers.resize(n);
     sc.renderFinished.resize(n);
 
     for (size_t i = 0; i < n; i++) {
-        VkImageView attachments[] = {sc.views[i], sc.depth.view};
+        VkImageView attachments[] = {sc.color.view, sc.depth.view, sc.views[i]};
         VkFramebufferCreateInfo f{};
         f.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
         f.renderPass = sc.renderPass;
-        f.attachmentCount = 2;
+        f.attachmentCount = 3;
         f.pAttachments = attachments;
         f.width = sc.extent.width;
         f.height = sc.extent.height;
@@ -205,6 +230,7 @@ void buildFramebuffers(Context& ctx, Swapchain& sc){
 static void destroySizeDependent(Context& ctx, Swapchain& sc) {
     for (auto s : sc.renderFinished) vkDestroySemaphore(ctx.device, s, nullptr);
     for (auto f : sc.framebuffers) vkDestroyFramebuffer(ctx.device, f, nullptr);
+    destroyImage(ctx, sc.color);
     destroyImage(ctx, sc.depth);
     for (auto v : sc.views) vkDestroyImageView(ctx.device, v, nullptr);
     vkDestroySwapchainKHR(ctx.device, sc.handle, nullptr);
@@ -216,7 +242,7 @@ Swapchain createSwapchain(Context& ctx, Window& window) {
     Swapchain sc{};
     sc.depthFormat = findDepthFormat(ctx);
     buildSwapchain(ctx, window, sc);
-     sc.renderPass = createRenderPass(ctx, sc.format, sc.depthFormat);
+    sc.renderPass = createRenderPass(ctx, sc.format, sc.depthFormat);
     buildFramebuffers(ctx, sc);
     return sc;
 }
@@ -239,4 +265,5 @@ void destroySwapchain(Context& ctx, Swapchain& sc) {
     vkDestroyRenderPass(ctx.device, sc.renderPass, nullptr);
     sc = {};
 }
+
 }

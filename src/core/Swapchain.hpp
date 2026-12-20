@@ -18,6 +18,7 @@ struct Swapchain{
     // owned by swapchain
     std::vector<VkImage> images{};
     std::vector<VkImageView> views{};
+    Image color{};
     Image depth{};
     std::vector<VkFramebuffer> framebuffers{};
     // once per swapchain image

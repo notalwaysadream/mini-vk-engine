@@ -154,6 +154,18 @@ bool isDeviceSuitable(VkPhysicalDevice device, VkSurfaceKHR surface){
     return indices.isComplete() && extensionsSupported && swapChainAdequate && supportedFeatures.samplerAnisotropy;
 }
 
+static VkSampleCountFlagBits getMaxUsableSampleCount(const VkPhysicalDeviceProperties& properties) {
+    VkSampleCountFlags counts = properties.limits.framebufferColorSampleCounts &
+                                properties.limits.framebufferDepthSampleCounts;
+    if (counts & VK_SAMPLE_COUNT_64_BIT) return VK_SAMPLE_COUNT_64_BIT;
+    if (counts & VK_SAMPLE_COUNT_32_BIT) return VK_SAMPLE_COUNT_32_BIT;
+    if (counts & VK_SAMPLE_COUNT_16_BIT) return VK_SAMPLE_COUNT_16_BIT;
+    if (counts & VK_SAMPLE_COUNT_8_BIT)  return VK_SAMPLE_COUNT_8_BIT;
+    if (counts & VK_SAMPLE_COUNT_4_BIT)  return VK_SAMPLE_COUNT_4_BIT;
+    if (counts & VK_SAMPLE_COUNT_2_BIT)  return VK_SAMPLE_COUNT_2_BIT;
+    return VK_SAMPLE_COUNT_1_BIT;
+}
+
 void pickPhysicalDevice(Context& ctx){
     ctx.physicalDevice = VK_NULL_HANDLE;
 
@@ -169,6 +181,7 @@ void pickPhysicalDevice(Context& ctx){
         if(isDeviceSuitable(device, ctx.surface)){
             ctx.physicalDevice = device;
             vkGetPhysicalDeviceProperties(ctx.physicalDevice, &ctx.properties);
+            ctx.msaaSamples = getMaxUsableSampleCount(ctx.properties);
             std::cout << "GPU Name: " << ctx.properties.deviceName << "\n";
             break;
         }
