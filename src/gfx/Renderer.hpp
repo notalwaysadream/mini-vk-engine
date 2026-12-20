@@ -59,7 +59,7 @@ void bindDrawImage(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
 inline void dispatchScreen(Renderer& r, VkCommandBuffer cmd, uint32_t localX = 8, uint32_t localY = 8) {
     dispatchCompute(cmd, r.drawImage.extent.width, r.drawImage.extent.height, localX, localY);
 }
-VkDescriptorSet createMaterialSet(Renderer& r, Texture& texture);
+VkDescriptorSet createMaterialSet(VkDevice& device, VkDescriptorPool descPool, VkDescriptorSetLayout materialLayout , Texture& texture) ;
 
 inline void bindGlobalsCompute(Renderer& r, VkCommandBuffer cmd, Pipeline& p, uint32_t setIndex) {
     bindComputeDescriptorSet(cmd, p, setIndex, r.frames[r.frameIndex].globalSet);

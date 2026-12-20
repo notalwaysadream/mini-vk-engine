@@ -1,6 +1,7 @@
 #pragma once
 #include "core/Common.hpp"
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 struct GLFWwindow;
 
@@ -20,8 +21,12 @@ struct Camera {
     double lastMouseY = 0.0;
 
     int cursorModeValue = GLFW_CURSOR_NORMAL;
+
+    bool mouseLook = false;
+    bool tabWasDown = false;
 };
 
+void setMouseLook(Camera& c, GLFWwindow* window, bool enabled);
 void initCamera(Camera& c, GLFWwindow* window);
 void updateCamera(Camera& c, GLFWwindow* window, float dt);
 

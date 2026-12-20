@@ -59,4 +59,20 @@ void destroyBuffer(Context& ctx, Buffer& b) {
     vkFreeMemory(ctx.device, b.memory, nullptr);
     b = {};
 }
+
+void bufferBarrier(VkCommandBuffer cmd, VkBuffer buffer,
+                          VkPipelineStageFlags srcStage, VkAccessFlags srcAccess,
+                          VkPipelineStageFlags dstStage, VkAccessFlags dstAccess,
+                          VkDeviceSize offset, VkDeviceSize size){
+    VkBufferMemoryBarrier b{VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER};
+    b.srcAccessMask = srcAccess;
+    b.dstAccessMask = dstAccess;
+    b.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    b.buffer = buffer;
+    b.offset = offset;
+    b.size = size;
+    vkCmdPipelineBarrier(cmd, srcStage, dstStage, 0, 0, nullptr, 1, &b, 0, nullptr);
+}
+
 }

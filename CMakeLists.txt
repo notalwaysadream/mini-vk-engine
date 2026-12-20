@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.16)
 project(FGE LANGUAGES CXX)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-set(CMAKE_BUILD_TYPE Release)
+set(CMAKE_BUILD_TYPE Debug)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -15,6 +15,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c
 add_executable(${PROJECT_NAME}
     ${SOURCES}
     external/stb/stb_image.cpp
+    external/tiny/tiny_obj_loader.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE

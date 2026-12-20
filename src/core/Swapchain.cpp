@@ -44,7 +44,7 @@ static VkSurfaceFormatKHR chooseSwapSurfaceFormat(const std::vector<VkSurfaceFor
     return availableFormats[0];
 }
 
-static VkFormat findDepthFormat(const Context& ctx){
+static VkFormat findDepthFormat(Context& ctx){
     const VkFormat candidates[] = {VK_FORMAT_D32_SFLOAT, VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT};
     for (VkFormat f : candidates) {
         VkFormatProperties p{};
@@ -114,7 +114,6 @@ static VkRenderPass createRenderPass(Context& ctx, VkFormat colorFormat, VkForma
     return pass;
 }
 
-
 static void buildSwapchain(Context& ctx, Window& window, Swapchain& sc){
     SwapChainSupportDetails support = querySwapChainSupport(ctx.physicalDevice, ctx.surface);
 
@@ -163,7 +162,8 @@ static void buildSwapchain(Context& ctx, Window& window, Swapchain& sc){
 
     sc.views.resize(n);
     for (uint32_t i = 0; i < n; i++){
-        VkImageViewCreateInfo v{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
+        VkImageViewCreateInfo v{};
+        v.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
         v.image = sc.images[i];
         v.viewType = VK_IMAGE_VIEW_TYPE_2D;
         v.format = sc.format;
@@ -215,7 +215,8 @@ static void destroySizeDependent(Context& ctx, Swapchain& sc) {
 Swapchain createSwapchain(Context& ctx, Window& window) {
     Swapchain sc{};
     sc.depthFormat = findDepthFormat(ctx);
-    buildSwapchain(ctx, window, sc); sc.renderPass = createRenderPass(ctx, sc.format, sc.depthFormat);
+    buildSwapchain(ctx, window, sc);
+     sc.renderPass = createRenderPass(ctx, sc.format, sc.depthFormat);
     buildFramebuffers(ctx, sc);
     return sc;
 }

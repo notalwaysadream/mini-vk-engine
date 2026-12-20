@@ -31,7 +31,7 @@ Renderer createRenderer(Window& window){
                                                 {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 100}
                                             });
     r.globalLayout = DescriptorLayoutBuilder()
-        .add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_COMPUTE_BIT).build(r.ctx.device);
+        .add(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_FRAGMENT_BIT).build(r.ctx.device);
     r.materialLayout = DescriptorLayoutBuilder()
         .add(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT).build(r.ctx.device);
     r.drawImageLayout = DescriptorLayoutBuilder()
@@ -160,9 +160,9 @@ void bindGlobals(Renderer& r, VkCommandBuffer cmd, Pipeline& p) {
     bindDescriptorSet(cmd, p, 0, r.frames[r.frameIndex].globalSet);
 }
 
-VkDescriptorSet createMaterialSet(Renderer& r, Texture& texture) {
-    VkDescriptorSet set = allocateDescriptorSet(r.ctx.device, r.descriptorPool, r.materialLayout);
-    writeTexture(r.ctx.device, set, 1, texture);
+VkDescriptorSet createMaterialSet(VkDevice& device, VkDescriptorPool descriptorPool, VkDescriptorSetLayout materialLayout , Texture& texture) {
+    VkDescriptorSet set = allocateDescriptorSet(device, descriptorPool, materialLayout);
+    writeTexture(device, set, 1, texture);
     return set;
 }
 

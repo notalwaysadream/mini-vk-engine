@@ -17,4 +17,8 @@ Buffer createDeviceLocalBuffer(Context& ctx, const void* data, VkDeviceSize size
 
 void copyBuffer(Context& ctx, VkBuffer src, VkBuffer dst, VkDeviceSize size);
 void destroyBuffer(Context& ctx, Buffer& buffer);
+void bufferBarrier(VkCommandBuffer cmd, VkBuffer buffer,
+                          VkPipelineStageFlags srcStage, VkAccessFlags srcAccess,
+                          VkPipelineStageFlags dstStage, VkAccessFlags dstAccess,
+                          VkDeviceSize offset = 0, VkDeviceSize size = VK_WHOLE_SIZE);
 }

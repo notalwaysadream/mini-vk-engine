@@ -28,15 +28,23 @@ glm::mat4 projMatrix(const Camera& c, float aspect){
     return p;
 }
 
-void initCamera(Camera& c, GLFWwindow* window){
+void setMouseLook(Camera& c, GLFWwindow* window, bool enabled){
     if (!window) return;
 
+    c.mouseLook = enabled;
+    c.cursorModeValue = enabled ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL;
     glfwSetInputMode(window, GLFW_CURSOR, c.cursorModeValue);
+
     if (glfwRawMouseMotionSupported()) {
-        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
+        glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, enabled ? GLFW_TRUE : GLFW_FALSE);
     }
 
     glfwGetCursorPos(window, &c.lastMouseX, &c.lastMouseY);
+}
+
+void initCamera(Camera& c, GLFWwindow* window){
+    if (!window) return;
+    setMouseLook(c, window, true);
 }
 
 void updateCamera(Camera& c, GLFWwindow* window, float dt){
@@ -46,16 +54,24 @@ void updateCamera(Camera& c, GLFWwindow* window, float dt){
         glfwSetWindowShouldClose(window, GLFW_TRUE);
     }
 
-    double mouseX = 0.0, mouseY = 0.0;
-    glfwGetCursorPos(window, &mouseX, &mouseY);
+    bool tabDown = (glfwGetKey(window, GLFW_KEY_TAB) == GLFW_PRESS);
+    if (tabDown && !c.tabWasDown) {
+        setMouseLook(c, window, !c.mouseLook);
+    }
+    c.tabWasDown = tabDown;
 
-    float dx = static_cast<float>(mouseX - c.lastMouseX);
-    float dy = static_cast<float>(c.lastMouseY - mouseY);
-    c.lastMouseX = mouseX;
-    c.lastMouseY = mouseY;
+    if (c.mouseLook) {
+        double mouseX = 0.0, mouseY = 0.0;
+        glfwGetCursorPos(window, &mouseX, &mouseY);
 
-    c.yaw  -= dx * c.sensitivity;
-    c.pitch = std::clamp(c.pitch + dy * c.sensitivity, -1.55f, 1.55f);
+        float dx = static_cast<float>(mouseX - c.lastMouseX);
+        float dy = static_cast<float>(c.lastMouseY - mouseY);
+        c.lastMouseX = mouseX;
+        c.lastMouseY = mouseY;
+
+        c.yaw  -= dx * c.sensitivity;
+        c.pitch = std::clamp(c.pitch + dy * c.sensitivity, -1.55f, 1.55f);
+    }
 
     float forwardInput = 0.0f;
     float rightInput   = 0.0f;
