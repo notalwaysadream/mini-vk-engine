@@ -7,7 +7,7 @@
 
 namespace mve {
 
-MeshData loadModel(const char* modelPath) {
+MeshData loadModel(const char* modelPath){
     MeshData md{};
 
     std::filesystem::path objPath(modelPath);
@@ -69,11 +69,12 @@ Model loadModelwithMT(Context& ctx,
                       VkDescriptorPool descriptorPool,
                       VkDescriptorSetLayout materialLayout,
                       const char* modelPath,
-                      const char* texturePath) {
+                      const char* texturePath){
     MeshData md = loadModel(modelPath);
 
     Model m{};
     m.modelMesh = createMesh(ctx, md.vertices, md.indices);
+    m.bounds = computeAABB(md.vertices);
 
     const char* finalTexPath = nullptr;
     if (texturePath != nullptr) {
@@ -90,7 +91,7 @@ Model loadModelwithMT(Context& ctx,
     return m;
 }
 
-void destroyModelMT(Context& ctx, Model& model) {
+void destroyModelMT(Context& ctx, Model& model){
     if (model.modelTexture.image.handle != VK_NULL_HANDLE) {
         mve::destroyTexture(ctx, model.modelTexture);
     }

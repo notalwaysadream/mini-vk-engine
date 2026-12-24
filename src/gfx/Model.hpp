@@ -4,11 +4,13 @@
 #include "Mesh.hpp"
 #include "Image.hpp"
 #include "Vertex.hpp"
+#include "Frustum.hpp"
 
 namespace mve {
 
 struct Model{
     Mesh modelMesh{};
+    AABB bounds{};
     Texture modelTexture{};      
     VkDescriptorSet material = VK_NULL_HANDLE;
 };

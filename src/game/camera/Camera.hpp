@@ -27,10 +27,13 @@ struct Camera {
 };
 
 void setMouseLook(Camera& c, GLFWwindow* window, bool enabled);
+// Call only once before loop
 void initCamera(Camera& c, GLFWwindow* window);
+// Call inside the loop before mve::beginFrame()
 void updateCamera(Camera& c, GLFWwindow* window, float dt);
 
 glm::vec3 cameraForward(const Camera& c);
 glm::vec3 cameraRight(const Camera& c);
+// Both passed to mve::makeCameraUBO
 glm::mat4 viewMatrix(const Camera& c);
 glm::mat4 projMatrix(const Camera& c, float aspect);

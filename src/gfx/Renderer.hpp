@@ -15,6 +15,7 @@ struct CameraUBO{
     glm::mat4 invProj;
 };
 
+// Call inside mve::beginFramw
 inline CameraUBO makeCameraUBO(const glm::mat4& view, const glm::mat4& proj) {
     return CameraUBO{view, proj, glm::inverse(view), glm::inverse(proj)};
 }
@@ -53,6 +54,7 @@ void destroyRenderer(Renderer& r);
 VkCommandBuffer beginFrame(Renderer& r);
 void endFrame(Renderer& r);
 
+// Call inside mve::beginFrame after mve::makeCameraUBO
 void setCamera(Renderer& r, CameraUBO& camera);
 void bindGlobals(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
 void bindDrawImage(Renderer& r, VkCommandBuffer cmd, Pipeline& p);

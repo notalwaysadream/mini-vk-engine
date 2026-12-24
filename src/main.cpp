@@ -3,6 +3,7 @@
 #include "gfx/Mesh.hpp"
 #include "gfx/Model.hpp"
 #include "Vertex.hpp"
+#include "Frustum.hpp"
 
 #include "camera/Camera.hpp"
 #include <chrono>
@@ -56,6 +57,8 @@ int main(){
         float aspect = (float)renderer.swapchain.extent.width / (float)renderer.swapchain.extent.height;
         mve::CameraUBO c = mve::makeCameraUBO(viewMatrix(cam), projMatrix(cam, aspect));
         mve::setCamera(renderer, c);
+        mve::Frustum frustum = mve::extractFrustum(c.proj * c.view);
+        mve::AABB worldBounds = mve::transformAABB(model.bounds, modelMat);
         
         mve::beginRenderPass(renderer, cmd);
         mve::bindPipeline(cmd, pipeline);
@@ -63,9 +66,11 @@ int main(){
 
         mve::bindGlobals(renderer, cmd, pipeline);
 
-        mve::bindDescriptorSet(cmd, pipeline, 1, model.material);
-        mve::pushConstants(cmd, pipeline, VK_SHADER_STAGE_VERTEX_BIT, modelMat);
-        mve::drawMesh(cmd, model.modelMesh);
+        if(mve::isVisible(frustum, worldBounds)){
+            mve::bindDescriptorSet(cmd, pipeline, 1, model.material);
+            mve::pushConstants(cmd, pipeline, VK_SHADER_STAGE_VERTEX_BIT, modelMat);
+            mve::drawMesh(cmd, model.modelMesh);
+        }
         
         mve::endRenderPass(cmd);
         mve::endFrame(renderer);
