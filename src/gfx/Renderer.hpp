@@ -4,7 +4,7 @@
 #include "gfx/Descriptors.hpp"
 #include <array>
 
-namespace mve{
+namespace mve {
 
 constexpr uint32_t MAX_FRAMES_IN_FLIGHT = 2;
 
@@ -15,14 +15,13 @@ struct CameraUBO{
     glm::mat4 invProj;
 };
 
-// Call inside mve::beginFramw
 inline CameraUBO makeCameraUBO(const glm::mat4& view, const glm::mat4& proj) {
     return CameraUBO{view, proj, glm::inverse(view), glm::inverse(proj)};
 }
 
-enum class FrameMode { ComputeBlit, Graphics };
+enum class FrameMode { ComputeBlit, Graphics, Hybrid };
 
-struct FrameData{
+struct FrameData {
     VkCommandBuffer cmd = VK_NULL_HANDLE;
     VkSemaphore imageAvailable = VK_NULL_HANDLE;
     VkFence inFlight = VK_NULL_HANDLE;
@@ -30,7 +29,7 @@ struct FrameData{
     VkDescriptorSet globalSet = VK_NULL_HANDLE;
 };
 
-struct Renderer{
+struct Renderer {
     Window* window = nullptr;
     Context ctx{};
     Swapchain swapchain{};  
@@ -46,6 +45,25 @@ struct Renderer{
     uint32_t frameIndex = 0;
     uint32_t imageIndex = 0;
     FrameMode mode = FrameMode::ComputeBlit;
+
+    Pipeline screenPipeline{};
+    VkDescriptorSetLayout screenLayout = VK_NULL_HANDLE;
+    VkDescriptorSet screenSet = VK_NULL_HANDLE;
+    VkSampler screenSampler = VK_NULL_HANDLE;
+    bool screenWritten = false;
+    bool passDone = false;
+};
+
+struct ComputeTask {
+    Pipeline pipeline{};
+    std::vector<VkDescriptorSet> sets{};
+    glm::uvec3 groups{1, 1, 1};
+    uint32_t pushSize = 0;
+};
+
+struct StorageSet {
+    VkDescriptorSetLayout layout = VK_NULL_HANDLE;
+    VkDescriptorSet set = VK_NULL_HANDLE;
 };
 
 Renderer createRenderer(Window& window);
@@ -54,7 +72,6 @@ void destroyRenderer(Renderer& r);
 VkCommandBuffer beginFrame(Renderer& r);
 void endFrame(Renderer& r);
 
-// Call inside mve::beginFrame after mve::makeCameraUBO
 void setCamera(Renderer& r, CameraUBO& camera);
 void bindGlobals(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
 void bindDrawImage(Renderer& r, VkCommandBuffer cmd, Pipeline& p);
@@ -66,6 +83,21 @@ VkDescriptorSet createMaterialSet(VkDevice& device, VkDescriptorPool descPool, V
 inline void bindGlobalsCompute(Renderer& r, VkCommandBuffer cmd, Pipeline& p, uint32_t setIndex) {
     bindComputeDescriptorSet(cmd, p, setIndex, r.frames[r.frameIndex].globalSet);
 }
+
+ComputeTask createComputeTask(Renderer& r, const char* spvPath,
+                              std::vector<VkDescriptorSetLayout> setLayouts, uint32_t pushSize = 0);
+ComputeTask createScreenTask(Renderer& r, const char* spvPath,
+                             std::vector<VkDescriptorSetLayout> setLayouts = {}, uint32_t pushSize = 0);
+void destroyComputeTask(Renderer& r, ComputeTask& task);
+
+void runCompute(VkCommandBuffer cmd, const ComputeTask& task, const void* push = nullptr);
+void drawBackground(Renderer& r, VkCommandBuffer cmd, const ComputeTask& task, const void* push = nullptr);
+
+Buffer createStorageBuffer(Renderer& r, VkDeviceSize size);
+StorageSet createStorageSet(Renderer& r, const std::vector<const Buffer*>& buffers);
+void destroyStorageSet(Renderer& r, StorageSet& s);
+
+inline VkDescriptorSet cameraSet(const Renderer& r) { return r.frames[r.frameIndex].globalSet; }
 
 void beginRenderPass(Renderer& r, VkCommandBuffer cmd, glm::vec4 clearColor = {0.05f, 0.05f, 0.08f, 1.0f});
 void endRenderPass(VkCommandBuffer cmd);

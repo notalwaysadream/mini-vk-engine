@@ -13,7 +13,7 @@ int main(){
     mve::initWindow(window, 1024, 728, "Vulkan Engine");
     mve::Renderer renderer;
     renderer = mve::createRenderer(window);
-    renderer.mode = mve::FrameMode::Graphics;
+    renderer.mode = mve::FrameMode::Hybrid;
 
     mve::Model model = mve::loadModelwithMT(
         renderer.ctx,
@@ -36,6 +36,9 @@ int main(){
     };
     mve::Pipeline pipeline = mve::createPipeline(renderer.ctx, desc);
 
+    mve::ComputeTask sky = mve::createScreenTask(renderer, "shaders/shader.comp.spv", {}, sizeof(float));
+    float time = 0.0f;
+
     Camera cam;
     initCamera(cam, window.handle);
 
@@ -50,6 +53,7 @@ int main(){
         lastTime = now;
 
         updateCamera(cam, window.handle, dt);
+        time += dt;
         
         VkCommandBuffer cmd = mve::beginFrame(renderer);
         if(!cmd) continue;
@@ -60,9 +64,10 @@ int main(){
         mve::Frustum frustum = mve::extractFrustum(c.proj * c.view);
         mve::AABB worldBounds = mve::transformAABB(model.bounds, modelMat);
         
+        mve::drawBackground(renderer, cmd, sky, &time);
+
         mve::beginRenderPass(renderer, cmd);
         mve::bindPipeline(cmd, pipeline);
-        mve::setViewportScissor(renderer, cmd);
 
         mve::bindGlobals(renderer, cmd, pipeline);
 
@@ -79,6 +84,7 @@ int main(){
     vkDeviceWaitIdle(renderer.ctx.device);
     mve::destroyModelMT(renderer.ctx, model);
     mve::destroyPipeline(renderer.ctx, pipeline);
+    mve::destroyComputeTask(renderer, sky);
     mve::destroyRenderer(renderer);
     mve::destroyWindow(window);
     return 0;
